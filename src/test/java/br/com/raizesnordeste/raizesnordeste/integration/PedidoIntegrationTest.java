@@ -1163,6 +1163,8 @@ class PedidoIntegrationTest {
 
         // remove os registros dependentes dos pedidos
         for (String cnpj : cnpjsTeste) {
+            // remove créditos vinculados aos pedidos fictícios
+            jdbcTemplate.update("DELETE m FROM movimentacao_fidelidade m JOIN pedido p ON p.id=m.pedido_id JOIN unidade u ON u.id=p.unidade_id WHERE u.cnpj=?", cnpj);
 
             // remove movimentações eventualmente associadas aos pedidos
             jdbcTemplate.update(
@@ -1251,12 +1253,17 @@ class PedidoIntegrationTest {
 
         // remove os usuários e seus relacionamentos
         for (String email : emailsTeste) {
+            // remove o histórico e a conta antes do usuário fictício
+            jdbcTemplate.update("DELETE m FROM movimentacao_fidelidade m JOIN fidelidade f ON f.id=m.fidelidade_id JOIN usuario u ON u.id=f.usuario_id WHERE u.email=?", email);
+            jdbcTemplate.update("DELETE f FROM fidelidade f JOIN usuario u ON u.id=f.usuario_id WHERE u.email=?", email);
             // remove somente eventos associados ao usuário fictício
             jdbcTemplate.update("""
                     DELETE a FROM auditoria a
                     JOIN usuario u ON u.id = a.usuario_id
                     WHERE u.email = ?
                     """, email);
+
+            jdbcTemplate.update("DELETE c FROM consentimento c JOIN usuario u ON u.id=c.usuario_id WHERE u.email=?", email);
 
             // remove os vínculos com as unidades
             jdbcTemplate.update(

@@ -234,6 +234,9 @@ class ConsentimentoIntegrationTest {
     @AfterEach void limparDados() {
         verificarBanco();
         for (Long id : usuarios) {
+            // remove os registros de fidelidade do usuário fictício
+            jdbc.update("DELETE m FROM movimentacao_fidelidade m JOIN fidelidade f ON f.id=m.fidelidade_id WHERE f.usuario_id=?", id);
+            jdbc.update("DELETE FROM fidelidade WHERE usuario_id=?", id);
             // remove a auditoria do usuário antes de excluí-lo
             jdbc.update("DELETE FROM auditoria WHERE usuario_id=?", id);
             jdbc.update("DELETE FROM consentimento WHERE usuario_id=?", id);

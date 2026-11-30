@@ -227,6 +227,30 @@ public class SecurityConfig {
                                         "/api/auditorias/**"
                                 ).denyAll()
 
+                                // permite que clientes consultem seu próprio saldo de fidelidade
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/fidelidade/meu-saldo"
+                                ).hasRole("CLIENTE")
+
+                                // permite que clientes consultem seu próprio histórico de pontos
+                                .requestMatchers(
+                                        HttpMethod.GET,
+                                        "/api/fidelidade/meu-historico"
+                                ).hasRole("CLIENTE")
+
+                                // permite que clientes realizem resgates de pontos
+                                .requestMatchers(
+                                        HttpMethod.POST,
+                                        "/api/fidelidade/resgates"
+                                ).hasRole("CLIENTE")
+
+                                // bloqueia operações de fidelidade não autorizadas explicitamente
+                                .requestMatchers(
+                                        "/api/fidelidade",
+                                        "/api/fidelidade/**"
+                                ).denyAll()
+
                                 // exige autenticação para as demais requisicoes
                                 .anyRequest().authenticated()
                 )

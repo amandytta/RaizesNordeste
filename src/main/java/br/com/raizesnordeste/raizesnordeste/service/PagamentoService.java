@@ -17,6 +17,7 @@ import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Isolation;
 
 import java.time.LocalDateTime;
 import java.util.Comparator;
@@ -37,6 +38,7 @@ public class PagamentoService {
     // dependências utilizadas no processamento dos pagamentos
     // serviço responsável pela auditoria transacional
     private final AuditoriaService auditoriaService;
+    private final FidelidadeService fidelidadeService;
 
     private final PagamentoRepository pagamentoRepository;
     private final PedidoRepository pedidoRepository;
@@ -55,9 +57,11 @@ public class PagamentoService {
             UsuarioRepository usuarioRepository,
             PermissaoUnidadeService permissaoUnidadeService,
             GatewayPagamentoMock gatewayPagamentoMock,
-            AuditoriaService auditoriaService
+            AuditoriaService auditoriaService,
+            FidelidadeService fidelidadeService
     ) {
         this.auditoriaService = auditoriaService;
+        this.fidelidadeService = fidelidadeService;
         this.pagamentoRepository = pagamentoRepository;
         this.pedidoRepository = pedidoRepository;
         this.produtoUnidadeRepository = produtoUnidadeRepository;
@@ -68,7 +72,7 @@ public class PagamentoService {
     }
 
     // processa uma tentativa de pagamento em uma única transação
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PagamentoResponseDTO processar(
             Long pedidoId,
             PagamentoRequestDTO dto,
@@ -179,6 +183,11 @@ public class PagamentoService {
                 usuario, resultado.status() == StatusPagamento.APROVADO ? "APROVAR" : "RECUSAR", "PAGAMENTO", pagamentoSalvo.getId(),
                 Map.of("pedidoId", pedidoId, "metodo", dto.metodo().name(), "valor", pagamentoSalvo.getValor(), "statusPedido", pedido.getStatus().name())
         );
+
+        // credita pontos somente após aprovação, na mesma transação
+        if (resultado.status() == StatusPagamento.APROVADO) {
+            fidelidadeService.creditarPorPagamento(pagamentoSalvo, usuario);
+        }
 
         // retorna os dados da transação registrada
         return converterParaResponseDTO(pagamentoSalvo);
