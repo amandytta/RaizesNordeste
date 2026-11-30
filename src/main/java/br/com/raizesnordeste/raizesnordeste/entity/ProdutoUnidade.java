@@ -5,10 +5,12 @@ import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+// mapeia a classe como entidade gerenciada pelo JPA
 @Entity
 @Table(name = "produto_unidade")
 public class ProdutoUnidade {
 
+    // define a chave primária; IDENTITY utiliza o identificador gerado pelo banco
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -21,28 +23,35 @@ public class ProdutoUnidade {
     @JoinColumn(name = "unidade_id", nullable = false)
     private Unidade unidade;
 
+    // preço monetário com precisão decimal
     @Column(name = "preco", nullable = false,
             precision = 10, scale = 2)
     private BigDecimal preco;
 
+    // quantidade disponível no estoque da unidade
     @Column(name = "estoque", nullable = false)
     private Integer estoque = 0;
 
+    // indica se o produto está disponível no cardápio
     @Column(name = "disponivel", nullable = false)
     private Boolean disponivel = true;
 
+    // data de criação do registro
     @Column(name = "data_criacao", nullable = false,
             updatable = false)
     private LocalDateTime dataCriacao;
 
+    // data da última atualização
     @Column(name = "data_atualizacao")
     private LocalDateTime dataAtualizacao;
 
+    // executa antes da primeira persistência para preencher a data de criação ou registro
     @PrePersist
     public void antesDeSalvar() {
         dataCriacao = LocalDateTime.now();
     }
 
+    // executa antes de uma atualização para registrar sua data
     @PreUpdate
     public void antesDeAtualizar() {
         dataAtualizacao = LocalDateTime.now();

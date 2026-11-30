@@ -7,8 +7,10 @@ import jakarta.validation.constraints.Positive;
 
 import java.math.BigDecimal;
 
+// contrato imutável de entrada da API, com validação dos campos pelas anotações Jakarta
 public record ProdutoUnidadeRequestDTO(
 
+        // exige o preenchimento do campo; as demais restrições validam seu conteúdo
         @NotNull(message = "O produto é obrigatório.")
         @Positive(message = "O ID do produto deve ser positivo.")
         Long produtoId,

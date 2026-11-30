@@ -6,8 +6,10 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
+// contrato imutável de entrada da API, com validação dos campos pelas anotações Jakarta
 public record MovimentacaoEstoqueRequestDTO(
 
+        // exige o preenchimento do campo; as demais restrições validam seu conteúdo
         @NotNull(message = "O produto da unidade é obrigatório.")
         @Positive(message = "O ID do produto da unidade deve ser positivo.")
         Long produtoUnidadeId,
@@ -19,6 +21,7 @@ public record MovimentacaoEstoqueRequestDTO(
         @Positive(message = "A quantidade deve ser maior que zero.")
         Integer quantidade,
 
+        // exige texto não nulo, não vazio e não composto apenas por espaços
         @NotBlank(message = "O motivo da movimentação é obrigatório.")
         @Size(max = 255, message = "O motivo deve ter no máximo 255 caracteres.")
         String motivo

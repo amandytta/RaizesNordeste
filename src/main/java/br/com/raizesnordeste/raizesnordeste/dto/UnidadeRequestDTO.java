@@ -5,8 +5,10 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+// contrato imutável de entrada da API, com validação dos campos pelas anotações Jakarta
 public record UnidadeRequestDTO(
 
+        // exige texto não nulo, não vazio e não composto apenas por espaços
         @NotBlank
         @Size(max = 100)
         String nome,
@@ -16,9 +18,11 @@ public record UnidadeRequestDTO(
                 message = "O CNPJ deve conter 14 dígitos")
         String cnpj,
 
+        // limita o comprimento do texto, permitindo ausência quando não há restrição de obrigatoriedade
         @Size(max = 20)
         String telefone,
 
+        // valida o formato do e-mail quando informado
         @Email
         @Size(max = 150)
         String email,

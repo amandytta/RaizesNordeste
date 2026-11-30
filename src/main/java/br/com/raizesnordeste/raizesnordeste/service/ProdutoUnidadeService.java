@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+// componente Spring responsável pelas operações de ProdutoUnidade e pela aplicação das regras de negócio
 @Service
 public class ProdutoUnidadeService {
 
@@ -22,6 +23,7 @@ public class ProdutoUnidadeService {
     private final ProdutoRepository produtoRepository;
     private final UnidadeRepository unidadeRepository;
 
+    // construtor utilizado para receber as dependências pelo Spring
     public ProdutoUnidadeService(
             ProdutoUnidadeRepository produtoUnidadeRepository,
             ProdutoRepository produtoRepository,
@@ -32,7 +34,9 @@ public class ProdutoUnidadeService {
         this.unidadeRepository = unidadeRepository;
     }
 
+    // delimita uma transação de consulta, sinalizada como somente leitura
     @Transactional(readOnly = true)
+    // consulta todos os registros e retorna os DTOs correspondentes
     public List<ProdutoUnidadeResponseDTO> listarTodos() {
 
         return produtoUnidadeRepository.findAll()
@@ -42,6 +46,7 @@ public class ProdutoUnidadeService {
     }
 
     @Transactional(readOnly = true)
+    // busca pelo identificador informado; a ausência do registro é tratada como erro
     public ProdutoUnidadeResponseDTO buscarPorId(Long id) {
 
         ProdutoUnidade produtoUnidade = produtoUnidadeRepository
@@ -54,6 +59,7 @@ public class ProdutoUnidadeService {
     }
 
     @Transactional(readOnly = true)
+    // consulta o cardápio de uma unidade ativa, incluindo apenas associações disponíveis e produtos ativos
     public List<ProdutoUnidadeResponseDTO> listarCardapioPorUnidade(
             Long unidadeId
     ) {
@@ -63,12 +69,14 @@ public class ProdutoUnidadeService {
                         "Unidade não encontrada: " + unidadeId
                 ));
 
+        // valida se o registro relacionado está ativo antes de prosseguir
         if (!Boolean.TRUE.equals(unidade.getAtiva())) {
             throw new IllegalArgumentException(
                     "A unidade está inativa."
             );
         }
 
+        // consulta as associações disponíveis e filtra produtos ativos; não filtra pelo saldo de estoque
         return produtoUnidadeRepository
                 .findByUnidadeIdAndDisponivelTrue(unidadeId)
                 .stream()
@@ -79,7 +87,9 @@ public class ProdutoUnidadeService {
                 .toList();
     }
 
+    // delimita a transação; falhas não verificadas provocam rollback por padrão
     @Transactional
+    // executa o cadastro, aplicando as regras de negócio antes da persistência
     public ProdutoUnidadeResponseDTO cadastrar(
             ProdutoUnidadeRequestDTO dto
     ) {
@@ -94,6 +104,7 @@ public class ProdutoUnidadeService {
                         "Unidade não encontrada: " + dto.unidadeId()
                 ));
 
+        // valida se o registro relacionado está ativo antes de prosseguir
         if (!Boolean.TRUE.equals(produto.getAtivo())) {
             throw new IllegalArgumentException(
                     "Não é possível associar um produto inativo."
@@ -106,6 +117,7 @@ public class ProdutoUnidadeService {
             );
         }
 
+        // verifica duplicidade antes de criar o registro
         if (produtoUnidadeRepository.existsByProdutoIdAndUnidadeId(
                 dto.produtoId(), dto.unidadeId()
         )) {
@@ -114,14 +126,17 @@ public class ProdutoUnidadeService {
             );
         }
 
+        // instancia a entidade que receberá os dados do cadastro
         ProdutoUnidade produtoUnidade = new ProdutoUnidade();
 
         produtoUnidade.setProduto(produto);
         produtoUnidade.setUnidade(unidade);
         produtoUnidade.setPreco(dto.preco());
         produtoUnidade.setDisponivel(dto.disponivel());
+        // inicia o estoque em zero; entradas posteriores são registradas por movimentações
         produtoUnidade.setEstoque(0);
 
+        // persiste a entidade e utiliza o registro retornado pelo repositório
         ProdutoUnidade produtoUnidadeSalvo =
                 produtoUnidadeRepository.save(produtoUnidade);
 

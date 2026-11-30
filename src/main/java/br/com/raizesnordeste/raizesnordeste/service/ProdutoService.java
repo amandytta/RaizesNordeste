@@ -13,12 +13,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.NoSuchElementException;
 
+// componente Spring responsável pelas operações de Produto e pela aplicação das regras de negócio
 @Service
 public class ProdutoService {
 
     private final ProdutoRepository produtoRepository;
     private final CategoriaRepository categoriaRepository;
 
+    // construtor utilizado para receber as dependências pelo Spring
     public ProdutoService(
             ProdutoRepository produtoRepository,
             CategoriaRepository categoriaRepository
@@ -27,7 +29,9 @@ public class ProdutoService {
         this.categoriaRepository = categoriaRepository;
     }
 
+    // delimita uma transação de consulta, sinalizada como somente leitura
     @Transactional(readOnly = true)
+    // consulta todos os registros e retorna os DTOs correspondentes
     public List<ProdutoResponseDTO> listarTodos() {
         return produtoRepository.findAll()
                 .stream()
@@ -35,7 +39,9 @@ public class ProdutoService {
                 .toList();
     }
 
+    // delimita uma transação de consulta, sinalizada como somente leitura
     @Transactional(readOnly = true)
+    // busca pelo identificador informado; a ausência do registro é tratada como erro
     public ProdutoResponseDTO buscarPorId(Long id) {
 
         Produto produto = produtoRepository.findById(id)
@@ -46,7 +52,9 @@ public class ProdutoService {
         return ProdutoResponseDTO.fromEntity(produto);
     }
 
+    // delimita a transação; falhas não verificadas provocam rollback por padrão
     @Transactional
+    // executa o cadastro, aplicando as regras de negócio antes da persistência
     public ProdutoResponseDTO cadastrar(ProdutoRequestDTO dto) {
 
         Categoria categoria = categoriaRepository
@@ -55,6 +63,7 @@ public class ProdutoService {
                         "Categoria não encontrada: " + dto.categoriaId()
                 ));
 
+        // verifica duplicidade antes de criar o registro
         if (produtoRepository.existsByNomeAndCategoriaId(
                 dto.nome(), dto.categoriaId())) {
 
@@ -63,6 +72,7 @@ public class ProdutoService {
             );
         }
 
+        // instancia a entidade que receberá os dados do cadastro
         Produto produto = new Produto();
 
         produto.setCategoria(categoria);
@@ -70,6 +80,7 @@ public class ProdutoService {
         produto.setDescricao(dto.descricao());
         produto.setImagemUrl(dto.imagemUrl());
 
+        // persiste a entidade e utiliza o registro retornado pelo repositório
         Produto produtoSalvo = produtoRepository.save(produto);
 
         return ProdutoResponseDTO.fromEntity(produtoSalvo);

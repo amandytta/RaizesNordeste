@@ -25,27 +25,32 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+// testa cadastro e consultas de produtos com repositórios simulados pelo Mockito. A extensão inicializa os mocks a cada teste
 @ExtendWith(MockitoExtension.class)
 class ProdutoServiceTest {
 
+    // simula o repositório, sem executar consultas reais ao banco
     @Mock
     private ProdutoRepository produtoRepository;
 
     @Mock
     private CategoriaRepository categoriaRepository;
 
+    // instancia o serviço e injeta as dependências simuladas pelo Mockito
     @InjectMocks
     private ProdutoService produtoService;
 
+    // método de preparação executado antes de cada teste; atualmente não realiza configuração adicional
     @BeforeEach
     void preparar() {
-        // Preparação dos testes.
+        // preparação dos testes
     }
 
+    // teste 1: impede nomes duplicados dentro da mesma categoria
     @Test
     void deveImpedirCadastroDeProdutoDuplicado() {
 
-        // Arrange: preparar os dados do teste
+        // arrange: preparar os dados do teste
         ProdutoRequestDTO dto = new ProdutoRequestDTO(
                 1L,
                 "Cuscuz nordestino",
@@ -53,34 +58,39 @@ class ProdutoServiceTest {
                 null
         );
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         Categoria categoria = new Categoria();
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(categoriaRepository.findById(1L))
                 .thenReturn(Optional.of(categoria));
 
+        // configura a resposta simulada da consulta de duplicidade
         when(produtoRepository.existsByNomeAndCategoriaId(
                 "Cuscuz nordestino", 1L
         )).thenReturn(true);
 
-        // Act e Assert: executar e verificar a exceção
+        // act e assert: executar e verificar a exceção
         IllegalArgumentException excecao = assertThrows(
                 IllegalArgumentException.class,
                 () -> produtoService.cadastrar(dto)
         );
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals(
                 "Já existe um produto com este nome nesta categoria.",
                 excecao.getMessage()
         );
 
-        // Verificar que o produto não foi salvo
+        // verifica se o produto não foi salvo
         verify(produtoRepository, never()).save(any());
     }
 
+    // teste 2: confirma o cadastro e a associação do produto à categoria correta
     @Test
     void deveCadastrarProdutoComSucesso() {
 
-        // Arrange: preparar os dados
+        // arrange: preparar os dados
         ProdutoRequestDTO dto = new ProdutoRequestDTO(
                 1L,
                 "Tapioca nordestina",
@@ -97,52 +107,54 @@ class ProdutoServiceTest {
                 "Tapioca nordestina", 1L
         )).thenReturn(false);
 
+        // simula a persistência retornando a entidade recebida, sem gravar no banco
         when(produtoRepository.save(any(Produto.class)))
                 .thenAnswer(invocacao ->
                         invocacao.getArgument(0)
                 );
 
-        // Act: executar o cadastro
+        // act: executar o cadastro
         ProdutoResponseDTO resposta = produtoService.cadastrar(dto);
 
-        // Assert: verificar os resultados
         assertNotNull(resposta);
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals("Tapioca nordestina", resposta.nome());
-
         assertEquals(
                 "Tapioca tradicional recheada",
                 resposta.descricao()
         );
-
         assertTrue(resposta.ativo());
 
+        // captura a entidade enviada ao repositório para conferir seus dados
         ArgumentCaptor<Produto> captor =
                 ArgumentCaptor.forClass(Produto.class);
 
+        // verifica a interação esperada com o repositório simulado
         verify(produtoRepository).save(captor.capture());
 
         Produto produtoSalvo = captor.getValue();
 
         assertEquals("Tapioca nordestina", produtoSalvo.getNome());
-
         assertEquals(categoria, produtoSalvo.getCategoria());
     }
 
+    // teste 3: confirma os dados do produto e da categoria na consulta por ID
     @Test
     void deveBuscarProdutoPorIdComSucesso() {
 
-        // Arrange: preparar uma categoria
+        // arrange: preparar uma categoria
         Categoria categoria = new Categoria();
 
-        // Simular o ID da categoria
+        // simular o ID da categoria
         org.springframework.test.util.ReflectionTestUtils.setField(
                 categoria, "id", 1L
         );
 
-        // Preparar um produto existente
+        // preparar um produto existente
         Produto produto = new Produto();
 
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         org.springframework.test.util.ReflectionTestUtils.setField(
                 produto, "id", 10L
         );
@@ -151,14 +163,14 @@ class ProdutoServiceTest {
         produto.setNome("Baião de dois");
         produto.setDescricao("Prato típico nordestino");
 
-        // Simular a consulta ao Repository
+        // simular a consulta ao Repository
         when(produtoRepository.findById(10L))
                 .thenReturn(Optional.of(produto));
 
-        // Act: buscar o produto
+        // act: buscar o produto
         ProdutoResponseDTO resposta = produtoService.buscarPorId(10L);
 
-        // Assert: verificar os dados retornados
+        // assert: verificar os dados retornados
         assertNotNull(resposta);
         assertEquals(10L, resposta.id());
         assertEquals(1L, resposta.categoriaId());
@@ -166,43 +178,46 @@ class ProdutoServiceTest {
         assertEquals("Prato típico nordestino", resposta.descricao());
         assertTrue(resposta.ativo());
 
-        // Confirmar que o Repository foi consultado
+        // confirmar que o Repository foi consultado
         verify(produtoRepository).findById(10L);
     }
 
+    // teste 4: verifica a exceção esperada para um produto inexistente
     @Test
     void deveLancarExcecaoQuandoProdutoNaoExiste() {
 
-        // Arrange: simular um produto inexistente
+        // arrange: simular um produto inexistente
         when(produtoRepository.findById(999L))
                 .thenReturn(Optional.empty());
 
-        // Act e Assert: verificar a exceção
+        // act e assert: verificar a exceção
         NoSuchElementException excecao = assertThrows(
                 NoSuchElementException.class,
                 () -> produtoService.buscarPorId(999L)
         );
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals(
                 "Produto não encontrado: 999",
                 excecao.getMessage()
         );
 
-        // Confirmar que o Repository foi consultado
         verify(produtoRepository).findById(999L);
     }
 
+    // teste 5: confirma o mapeamento dos produtos e suas categorias na listagem
     @Test
     void deveListarProdutosCadastrados() {
 
-        // Arrange: preparar a categoria
+        // arrange: preparar a categoria
         Categoria categoria = new Categoria();
 
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         org.springframework.test.util.ReflectionTestUtils.setField(
                 categoria, "id", 1L
         );
 
-        // Preparar o primeiro produto
+        // preparar o primeiro produto
         Produto produto1 = new Produto();
 
         org.springframework.test.util.ReflectionTestUtils.setField(
@@ -213,7 +228,7 @@ class ProdutoServiceTest {
         produto1.setNome("Cuscuz nordestino");
         produto1.setDescricao("Cuscuz de milho tradicional");
 
-        // Preparar o segundo produto
+        // preparar o segundo produto
         Produto produto2 = new Produto();
 
         org.springframework.test.util.ReflectionTestUtils.setField(
@@ -224,45 +239,44 @@ class ProdutoServiceTest {
         produto2.setNome("Tapioca nordestina");
         produto2.setDescricao("Tapioca tradicional recheada");
 
-        // Simular os produtos encontrados
+        // simular os produtos encontrados
         when(produtoRepository.findAll())
                 .thenReturn(List.of(produto1, produto2));
 
-        // Act: executar a listagem
         List<ProdutoResponseDTO> resposta =
                 produtoService.listarTodos();
 
-        // Assert: verificar os resultados
+        // assert: verificar os resultados
         assertNotNull(resposta);
         assertEquals(2, resposta.size());
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals("Cuscuz nordestino", resposta.get(0).nome());
         assertEquals("Tapioca nordestina", resposta.get(1).nome());
-
         assertEquals(1L, resposta.get(0).categoriaId());
         assertEquals(1L, resposta.get(1).categoriaId());
 
-        // Confirmar a consulta ao Repository
+        // confirmar a consulta ao Repository
         verify(produtoRepository).findAll();
     }
 
+    // teste 6: confirma que a ausência de produtos resulta em uma lista vazia
     @Test
     void deveRetornarListaVaziaQuandoNaoExistemProdutos() {
 
-        // Arrange: simular um banco sem produtos
+        // arrange: simular um banco sem produtos
         when(produtoRepository.findAll())
                 .thenReturn(List.of());
 
-        // Act: executar a listagem
+        // act: executar a listagem
         List<ProdutoResponseDTO> resposta =
                 produtoService.listarTodos();
 
-        // Assert: verificar o resultado
+        // assert: verificar o resultado
         assertNotNull(resposta);
         assertTrue(resposta.isEmpty());
         assertEquals(0, resposta.size());
 
-        // Confirmar que o Repository foi consultado
         verify(produtoRepository).findAll();
     }
 }

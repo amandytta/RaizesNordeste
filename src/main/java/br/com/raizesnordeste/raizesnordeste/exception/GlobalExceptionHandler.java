@@ -18,10 +18,12 @@ import java.time.LocalDateTime;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
 
+// centraliza o tratamento de exceções dos controllers REST
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(NoSuchElementException.class)
+    // converte a ausência de um recurso em HTTP 404
     public ResponseEntity<ErroResponseDTO> tratarNaoEncontrado(
             NoSuchElementException ex,
             HttpServletRequest request) {
@@ -34,6 +36,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
+    // converte conflitos de regras de negócio em HTTP 409
     public ResponseEntity<ErroResponseDTO> tratarArgumentoInvalido(
             IllegalArgumentException ex,
             HttpServletRequest request) {
@@ -46,10 +49,12 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
+    // agrupa mensagens de validação dos campos e retorna HTTP 400
     public ResponseEntity<ErroResponseDTO> tratarValidacao(
             MethodArgumentNotValidException ex,
             HttpServletRequest request) {
 
+        // extrai os erros de campos, elimina duplicidades e reúne as mensagens
         String mensagem = ex.getBindingResult()
                 .getFieldErrors()
                 .stream()
@@ -66,6 +71,7 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
+    // retorna HTTP 409 sem expor detalhes internos do banco de dados
     public ResponseEntity<ErroResponseDTO> tratarIntegridade(
             DataIntegrityViolationException ex,
             HttpServletRequest request) {
@@ -77,6 +83,7 @@ public class GlobalExceptionHandler {
         );
     }
 
+    // centraliza a montagem do corpo de erro com status, mensagem e caminho
     private ResponseEntity<ErroResponseDTO> criarResposta(
             HttpStatus status,
             String mensagem,

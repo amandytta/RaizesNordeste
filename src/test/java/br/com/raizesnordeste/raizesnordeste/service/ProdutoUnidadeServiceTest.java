@@ -26,13 +26,17 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.any;
 
 
+// testa a associação de produtos às unidades, incluindo preço, estoque inicial, disponibilidade e cardápio. A extensão inicializa os mocks a cada teste
 @ExtendWith(MockitoExtension.class)
 class ProdutoUnidadeServiceTest {
 
+    // teste 1: confirma a associação válida, com preço informado e estoque inicial zero
     @Test
     void deveCadastrarProdutoUnidadeComSucesso() {
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         Produto produto = new Produto();
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         ReflectionTestUtils.setField(produto, "id", 1L);
         produto.setNome("Cuscuz nordestino");
         produto.setAtivo(true);
@@ -42,6 +46,7 @@ class ProdutoUnidadeServiceTest {
         unidade.setNome("Raizes do Nordeste - Centro");
         unidade.setAtiva(true);
 
+        // prepara os dados de entrada utilizados pelo cenário de teste
         ProdutoUnidadeRequestDTO dto =
                 new ProdutoUnidadeRequestDTO(
                         1L,
@@ -50,6 +55,7 @@ class ProdutoUnidadeServiceTest {
                         true
                 );
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
 
@@ -60,6 +66,7 @@ class ProdutoUnidadeServiceTest {
                 .existsByProdutoIdAndUnidadeId(1L, 1L))
                 .thenReturn(false);
 
+        // simula a persistência retornando a entidade recebida, sem gravar no banco
         when(produtoUnidadeRepository.save(any(ProdutoUnidade.class)))
                 .thenAnswer(invocation -> {
                     ProdutoUnidade associacao = invocation.getArgument(0);
@@ -67,9 +74,11 @@ class ProdutoUnidadeServiceTest {
                     return associacao;
                 });
 
+        // executa o método real do serviço com as dependências simuladas
         ProdutoUnidadeResponseDTO resposta =
                 produtoUnidadeService.cadastrar(dto);
 
+        // confere os dados ou a condição esperada para este cenário
         assertNotNull(resposta);
         assertEquals(1L, resposta.id());
         assertEquals(1L, resposta.produtoId());
@@ -80,10 +89,12 @@ class ProdutoUnidadeServiceTest {
         assertEquals(0, resposta.estoque());
         assertTrue(resposta.disponivel());
 
+        // verifica a interação esperada com o repositório simulado
         verify(produtoUnidadeRepository, times(1))
                 .save(any(ProdutoUnidade.class));
     }
 
+    // simula o repositório, sem executar consultas reais ao banco
     @Mock
     private ProdutoUnidadeRepository produtoUnidadeRepository;
 
@@ -93,13 +104,17 @@ class ProdutoUnidadeServiceTest {
     @Mock
     private UnidadeRepository unidadeRepository;
 
+    // instancia o serviço e injeta as dependências simuladas pelo Mockito
     @InjectMocks
     private ProdutoUnidadeService produtoUnidadeService;
 
+    // teste 2: impede a repetição da mesma associação entre produto e unidade
     @Test
     void deveImpedirCadastroDeAssociacaoDuplicada() {
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         Produto produto = new Produto();
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         ReflectionTestUtils.setField(produto, "id", 1L);
         produto.setAtivo(true);
 
@@ -107,6 +122,7 @@ class ProdutoUnidadeServiceTest {
         ReflectionTestUtils.setField(unidade, "id", 1L);
         unidade.setAtiva(true);
 
+        // prepara os dados de entrada utilizados pelo cenário de teste
         ProdutoUnidadeRequestDTO dto =
                 new ProdutoUnidadeRequestDTO(
                         1L,
@@ -115,6 +131,7 @@ class ProdutoUnidadeServiceTest {
                         true
                 );
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
 
@@ -125,23 +142,28 @@ class ProdutoUnidadeServiceTest {
                 .existsByProdutoIdAndUnidadeId(1L, 1L))
                 .thenReturn(true);
 
+        // executa o serviço e exige que a exceção esperada seja lançada
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> produtoUnidadeService.cadastrar(dto)
         );
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals(
                 "Este produto já está cadastrado nesta unidade.",
                 exception.getMessage()
         );
 
+        // confirma que nenhuma gravação foi solicitada
         verify(produtoUnidadeRepository, never())
                 .save(any(ProdutoUnidade.class));
     }
 
+    // teste 3: interrompe o cadastro quando o produto não existe, sem consultar a unidade
     @Test
     void deveImpedirCadastroComProdutoInexistente() {
 
+        // prepara os dados de entrada utilizados pelo cenário de teste
         ProdutoUnidadeRequestDTO dto =
                 new ProdutoUnidadeRequestDTO(
                         99999L,
@@ -150,32 +172,41 @@ class ProdutoUnidadeServiceTest {
                         true
                 );
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(produtoRepository.findById(99999L))
                 .thenReturn(Optional.empty());
 
+        // executa o serviço e exige que a exceção esperada seja lançada
         NoSuchElementException exception = assertThrows(
                 NoSuchElementException.class,
                 () -> produtoUnidadeService.cadastrar(dto)
         );
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals(
                 "Produto não encontrado: 99999",
                 exception.getMessage()
         );
 
+        // confirma que o fluxo foi interrompido antes de acessar este repositório
         verifyNoInteractions(unidadeRepository);
 
+        // confirma que nenhuma gravação foi solicitada
         verify(produtoUnidadeRepository, never())
                 .save(any(ProdutoUnidade.class));
     }
 
+    // teste 4: interrompe o cadastro quando a unidade não existe
     @Test
     void deveImpedirCadastroComUnidadeInexistente() {
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         Produto produto = new Produto();
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         ReflectionTestUtils.setField(produto, "id", 1L);
         produto.setAtivo(true);
 
+        // prepara os dados de entrada utilizados pelo cenário de teste
         ProdutoUnidadeRequestDTO dto =
                 new ProdutoUnidadeRequestDTO(
                         1L,
@@ -184,29 +215,36 @@ class ProdutoUnidadeServiceTest {
                         true
                 );
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
 
         when(unidadeRepository.findById(99999L))
                 .thenReturn(Optional.empty());
 
+        // executa o serviço e exige que a exceção esperada seja lançada
         NoSuchElementException exception = assertThrows(
                 NoSuchElementException.class,
                 () -> produtoUnidadeService.cadastrar(dto)
         );
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals(
                 "Unidade não encontrada: 99999",
                 exception.getMessage()
         );
 
+        // confirma que o fluxo foi interrompido antes de acessar este repositório
         verifyNoInteractions(produtoUnidadeRepository);
     }
 
+    // teste 5: impede a associação de produto inativo
     @Test
     void deveImpedirCadastroComProdutoInativo() {
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         Produto produto = new Produto();
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         ReflectionTestUtils.setField(produto, "id", 1L);
         produto.setAtivo(false);
 
@@ -214,6 +252,7 @@ class ProdutoUnidadeServiceTest {
         ReflectionTestUtils.setField(unidade, "id", 1L);
         unidade.setAtiva(true);
 
+        // prepara os dados de entrada utilizados pelo cenário de teste
         ProdutoUnidadeRequestDTO dto =
                 new ProdutoUnidadeRequestDTO(
                         1L,
@@ -222,29 +261,36 @@ class ProdutoUnidadeServiceTest {
                         true
                 );
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
 
         when(unidadeRepository.findById(1L))
                 .thenReturn(Optional.of(unidade));
 
+        // executa o serviço e exige que a exceção esperada seja lançada
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> produtoUnidadeService.cadastrar(dto)
         );
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals(
                 "Não é possível associar um produto inativo.",
                 exception.getMessage()
         );
 
+        // confirma que o fluxo foi interrompido antes de acessar este repositório
         verifyNoInteractions(produtoUnidadeRepository);
     }
 
+    // teste 6: impede a associação a uma unidade inativa
     @Test
     void deveImpedirCadastroComUnidadeInativa() {
 
+        // prepara uma entidade fictícia para representar os dados deste cenário.
         Produto produto = new Produto();
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         ReflectionTestUtils.setField(produto, "id", 1L);
         produto.setAtivo(true);
 
@@ -252,6 +298,7 @@ class ProdutoUnidadeServiceTest {
         ReflectionTestUtils.setField(unidade, "id", 1L);
         unidade.setAtiva(false);
 
+        // prepara os dados de entrada utilizados pelo cenário de teste
         ProdutoUnidadeRequestDTO dto =
                 new ProdutoUnidadeRequestDTO(
                         1L,
@@ -260,29 +307,36 @@ class ProdutoUnidadeServiceTest {
                         true
                 );
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(produtoRepository.findById(1L))
                 .thenReturn(Optional.of(produto));
 
         when(unidadeRepository.findById(1L))
                 .thenReturn(Optional.of(unidade));
 
+        // executa o serviço e exige que a exceção esperada seja lançada
         IllegalArgumentException exception = assertThrows(
                 IllegalArgumentException.class,
                 () -> produtoUnidadeService.cadastrar(dto)
         );
 
+        // confere os dados ou a condição esperada para este cenário
         assertEquals(
                 "Não é possível associar produtos a uma unidade inativa.",
                 exception.getMessage()
         );
 
+        // confirma que o fluxo foi interrompido antes de acessar este repositório
         verifyNoInteractions(produtoUnidadeRepository);
     }
 
+    // teste 7: confirma os dados comerciais retornados na listagem de associações
     @Test
     void deveListarTodasAsAssociacoes() {
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         Produto produto = new Produto();
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         ReflectionTestUtils.setField(produto, "id", 1L);
         produto.setNome("Cuscuz nordestino");
 
@@ -298,12 +352,15 @@ class ProdutoUnidadeServiceTest {
         associacao.setEstoque(10);
         associacao.setDisponivel(true);
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(produtoUnidadeRepository.findAll())
                 .thenReturn(List.of(associacao));
 
+        // executa o método real do serviço com as dependências simuladas
         List<ProdutoUnidadeResponseDTO> resposta =
                 produtoUnidadeService.listarTodos();
 
+        // confere os dados ou a condição esperada para este cenário
         assertNotNull(resposta);
         assertEquals(1, resposta.size());
         assertEquals(1L, resposta.get(0).id());
@@ -313,13 +370,17 @@ class ProdutoUnidadeServiceTest {
         assertEquals(10, resposta.get(0).estoque());
         assertTrue(resposta.get(0).disponivel());
 
+        // verifica a interação esperada com o repositório simulado
         verify(produtoUnidadeRepository, times(1)).findAll();
     }
 
+    // teste 8: confirma que o cardápio exclui produtos inativos mesmo quando a associação está disponível
     @Test
     void deveListarCardapioApenasComProdutosAtivos() {
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         Unidade unidade = new Unidade();
+        // define o identificador por reflexão, simulando o ID atribuído na persistência
         ReflectionTestUtils.setField(unidade, "id", 1L);
         unidade.setNome("Raizes do Nordeste - Centro");
         unidade.setAtiva(true);
@@ -334,6 +395,7 @@ class ProdutoUnidadeServiceTest {
         produtoInativo.setNome("Tapioca");
         produtoInativo.setAtivo(false);
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         ProdutoUnidade associacaoAtiva = new ProdutoUnidade();
         ReflectionTestUtils.setField(associacaoAtiva, "id", 1L);
         associacaoAtiva.setProduto(produtoAtivo);
@@ -342,6 +404,7 @@ class ProdutoUnidadeServiceTest {
         associacaoAtiva.setEstoque(10);
         associacaoAtiva.setDisponivel(true);
 
+        // prepara uma entidade fictícia para representar os dados deste cenário
         ProdutoUnidade associacaoInativa = new ProdutoUnidade();
         ReflectionTestUtils.setField(associacaoInativa, "id", 2L);
         associacaoInativa.setProduto(produtoInativo);
@@ -350,6 +413,7 @@ class ProdutoUnidadeServiceTest {
         associacaoInativa.setEstoque(5);
         associacaoInativa.setDisponivel(true);
 
+        // define o resultado que o repositório simulado deve retornar nesta consulta
         when(unidadeRepository.findById(1L))
                 .thenReturn(Optional.of(unidade));
 
@@ -360,9 +424,11 @@ class ProdutoUnidadeServiceTest {
                         associacaoInativa
                 ));
 
+        // executa o método real do serviço com as dependências simuladas
         List<ProdutoUnidadeResponseDTO> resposta =
                 produtoUnidadeService.listarCardapioPorUnidade(1L);
 
+        // confere os dados ou a condição esperada para este cenário
         assertNotNull(resposta);
         assertEquals(1, resposta.size());
         assertEquals(1L, resposta.get(0).produtoId());
@@ -370,8 +436,8 @@ class ProdutoUnidadeServiceTest {
         assertEquals(1L, resposta.get(0).unidadeId());
         assertTrue(resposta.get(0).disponivel());
 
+        // verifica a interação esperada com o repositório simulado
         verify(unidadeRepository, times(1)).findById(1L);
-
         verify(produtoUnidadeRepository, times(1))
                 .findByUnidadeIdAndDisponivelTrue(1L);
     }
