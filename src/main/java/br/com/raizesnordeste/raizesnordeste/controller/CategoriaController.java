@@ -2,13 +2,16 @@ package br.com.raizesnordeste.raizesnordeste.controller;
 
 import br.com.raizesnordeste.raizesnordeste.dto.CategoriaRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.CategoriaResponseDTO;
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.service.CategoriaService;
+
 import jakarta.validation.Valid;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
+
 
 // expõe os endpoints REST de Categoria; a camada de serviço executa as regras de negócio
 @RestController
@@ -22,11 +25,15 @@ public class CategoriaController {
         this.categoriaService = categoriaService;
     }
 
-    // mapeia uma consulta HTTP GET, com retorno HTTP 200 em caso de sucesso
+    // consulta os registros com paginação e retorna HTTP 200
     @GetMapping
-    // consulta todos os registros e retorna os DTOs correspondentes
-    public ResponseEntity<List<CategoriaResponseDTO>> listarTodas() {
-        return ResponseEntity.ok(categoriaService.listarTodas());
+    public ResponseEntity<PaginaResponseDTO<CategoriaResponseDTO>> listarTodas(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho
+    ) {
+        return ResponseEntity.ok(PaginaResponseDTO.fromPage(
+                categoriaService.listarTodas(pagina, tamanho)
+        ));
     }
 
     // mapeia a consulta por ID recebido na URL

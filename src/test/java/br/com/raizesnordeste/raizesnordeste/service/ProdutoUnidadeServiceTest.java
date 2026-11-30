@@ -8,15 +8,23 @@ import br.com.raizesnordeste.raizesnordeste.dto.ProdutoUnidadeResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Produto;
 import br.com.raizesnordeste.raizesnordeste.entity.ProdutoUnidade;
 import br.com.raizesnordeste.raizesnordeste.entity.Unidade;
+import br.com.raizesnordeste.raizesnordeste.exception.DadosInvalidosException;
 
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
+
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
+
 import java.math.BigDecimal;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.NoSuchElementException;
@@ -353,30 +361,30 @@ class ProdutoUnidadeServiceTest {
         associacao.setDisponivel(true);
 
         // define o resultado que o repositório simulado deve retornar nesta consulta
-        when(produtoUnidadeRepository.findAll())
-                .thenReturn(List.of(associacao));
+        when(produtoUnidadeRepository.findAll(PageRequest.of(0, 20, Sort.by("id").ascending())))
+                .thenReturn(new PageImpl<>(List.of(associacao), PageRequest.of(0, 20, Sort.by("id").ascending()), 1));
 
         // executa o método real do serviço com as dependências simuladas
-        List<ProdutoUnidadeResponseDTO> resposta =
-                produtoUnidadeService.listarTodos();
+        Page<ProdutoUnidadeResponseDTO> resposta =
+                produtoUnidadeService.listarTodos(0, 20);
 
         // confere os dados ou a condição esperada para este cenário
         assertNotNull(resposta);
-        assertEquals(1, resposta.size());
-        assertEquals(1L, resposta.get(0).id());
-        assertEquals("Cuscuz nordestino", resposta.get(0).produtoNome());
-        assertEquals("Raizes do Nordeste - Centro", resposta.get(0).unidadeNome());
-        assertEquals(new BigDecimal("12.90"), resposta.get(0).preco());
-        assertEquals(10, resposta.get(0).estoque());
-        assertTrue(resposta.get(0).disponivel());
+        assertEquals(1, resposta.getNumberOfElements());
+        assertEquals(1L, resposta.getContent().get(0).id());
+        assertEquals("Cuscuz nordestino", resposta.getContent().get(0).produtoNome());
+        assertEquals("Raizes do Nordeste - Centro", resposta.getContent().get(0).unidadeNome());
+        assertEquals(new BigDecimal("12.90"), resposta.getContent().get(0).preco());
+        assertEquals(10, resposta.getContent().get(0).estoque());
+        assertTrue(resposta.getContent().get(0).disponivel());
 
         // verifica a interação esperada com o repositório simulado
-        verify(produtoUnidadeRepository, times(1)).findAll();
+        verify(produtoUnidadeRepository, times(1)).findAll(PageRequest.of(0, 20, Sort.by("id").ascending()));
     }
 
-    // teste 8: confirma que o cardápio exclui produtos inativos mesmo quando a associação está disponível
+    // teste 8: confirma que o serviço delega o filtro de produtos ativos ao repositório
     @Test
-    void deveListarCardapioApenasComProdutosAtivos() {
+    void deveConsultarCardapioComFiltroDeProdutosAtivos() {
 
         // prepara uma entidade fictícia para representar os dados deste cenário
         Unidade unidade = new Unidade();
@@ -390,11 +398,6 @@ class ProdutoUnidadeServiceTest {
         produtoAtivo.setNome("Cuscuz nordestino");
         produtoAtivo.setAtivo(true);
 
-        Produto produtoInativo = new Produto();
-        ReflectionTestUtils.setField(produtoInativo, "id", 2L);
-        produtoInativo.setNome("Tapioca");
-        produtoInativo.setAtivo(false);
-
         // prepara uma entidade fictícia para representar os dados deste cenário
         ProdutoUnidade associacaoAtiva = new ProdutoUnidade();
         ReflectionTestUtils.setField(associacaoAtiva, "id", 1L);
@@ -404,41 +407,37 @@ class ProdutoUnidadeServiceTest {
         associacaoAtiva.setEstoque(10);
         associacaoAtiva.setDisponivel(true);
 
-        // prepara uma entidade fictícia para representar os dados deste cenário
-        ProdutoUnidade associacaoInativa = new ProdutoUnidade();
-        ReflectionTestUtils.setField(associacaoInativa, "id", 2L);
-        associacaoInativa.setProduto(produtoInativo);
-        associacaoInativa.setUnidade(unidade);
-        associacaoInativa.setPreco(new BigDecimal("8.90"));
-        associacaoInativa.setEstoque(5);
-        associacaoInativa.setDisponivel(true);
-
         // define o resultado que o repositório simulado deve retornar nesta consulta
         when(unidadeRepository.findById(1L))
                 .thenReturn(Optional.of(unidade));
 
         when(produtoUnidadeRepository
-                .findByUnidadeIdAndDisponivelTrue(1L))
-                .thenReturn(List.of(
-                        associacaoAtiva,
-                        associacaoInativa
-                ));
+                .findByUnidadeIdAndDisponivelTrueAndProdutoAtivoTrue(1L, PageRequest.of(0, 20, Sort.by("id").ascending())))
+                .thenReturn(new PageImpl<>(List.of(associacaoAtiva), PageRequest.of(0, 20, Sort.by("id").ascending()), 1));
 
         // executa o método real do serviço com as dependências simuladas
-        List<ProdutoUnidadeResponseDTO> resposta =
-                produtoUnidadeService.listarCardapioPorUnidade(1L);
+        Page<ProdutoUnidadeResponseDTO> resposta =
+                produtoUnidadeService.listarCardapioPorUnidade(1L, 0, 20);
 
         // confere os dados ou a condição esperada para este cenário
         assertNotNull(resposta);
-        assertEquals(1, resposta.size());
-        assertEquals(1L, resposta.get(0).produtoId());
-        assertEquals("Cuscuz nordestino", resposta.get(0).produtoNome());
-        assertEquals(1L, resposta.get(0).unidadeId());
-        assertTrue(resposta.get(0).disponivel());
+        assertEquals(1, resposta.getNumberOfElements());
+        assertEquals(1L, resposta.getContent().get(0).produtoId());
+        assertEquals("Cuscuz nordestino", resposta.getContent().get(0).produtoNome());
+        assertEquals(1L, resposta.getContent().get(0).unidadeId());
+        assertTrue(resposta.getContent().get(0).disponivel());
 
         // verifica a interação esperada com o repositório simulado
         verify(unidadeRepository, times(1)).findById(1L);
         verify(produtoUnidadeRepository, times(1))
-                .findByUnidadeIdAndDisponivelTrue(1L);
+                .findByUnidadeIdAndDisponivelTrueAndProdutoAtivoTrue(1L, PageRequest.of(0, 20, Sort.by("id").ascending()));
+    }
+    // rejeita parâmetros inválidos antes de consultar o banco de dados
+    @Test
+    void deveRejeitarPaginacaoInvalida() {
+        assertThrows(DadosInvalidosException.class, () -> produtoUnidadeService.listarTodos(-1, 20));
+        assertThrows(DadosInvalidosException.class, () -> produtoUnidadeService.listarTodos(0, 0));
+        assertThrows(DadosInvalidosException.class, () -> produtoUnidadeService.listarTodos(0, 101));
+        verifyNoInteractions(produtoUnidadeRepository);
     }
 }

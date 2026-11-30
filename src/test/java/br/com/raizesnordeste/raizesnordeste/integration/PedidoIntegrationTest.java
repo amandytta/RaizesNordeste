@@ -193,15 +193,15 @@ class PedidoIntegrationTest {
         mockMvc.perform(get("/api/pedidos/unidade/{unidadeId}", unidadeId)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(5));
+                .andExpect(jsonPath("$.conteudo.length()").value(5));
 
         // verifica a filtragem por canal dentro da unidade
         mockMvc.perform(get("/api/pedidos/unidade/{unidadeId}", unidadeId)
                         .param("canalPedido", "TOTEM")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].canalPedido").value("TOTEM"));
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].canalPedido").value("TOTEM"));
 
         // verifica a filtragem no histórico global
         mockMvc.perform(get("/api/pedidos")
@@ -209,10 +209,10 @@ class PedidoIntegrationTest {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(
-                        "$[?(@.unidadeId == " + unidadeId + ")]"
+                        "$.conteudo[?(@.unidadeId == " + unidadeId + ")]"
                 ).isNotEmpty())
                 .andExpect(jsonPath(
-                        "$[?(@.canalPedido != 'WEB')]"
+                        "$.conteudo[?(@.canalPedido != 'WEB')]"
                 ).isEmpty());
     }
 
@@ -250,16 +250,16 @@ class PedidoIntegrationTest {
         mockMvc.perform(get("/api/pedidos/meus")
                         .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2));
+                .andExpect(jsonPath("$.conteudo.length()").value(2));
 
         // verifica o filtro por canal no histórico pessoal
         mockMvc.perform(get("/api/pedidos/meus")
                         .param("canalPedido", "APP")
                         .header("Authorization", "Bearer " + tokenA))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(pedidoId))
-                .andExpect(jsonPath("$[0].usuarioId")
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].id").value(pedidoId))
+                .andExpect(jsonPath("$.conteudo[0].usuarioId")
                         .value(buscarUsuarioId(emailA)));
 
         // verifica a consulta individual do próprio pedido

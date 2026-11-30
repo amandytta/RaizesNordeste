@@ -4,10 +4,13 @@ import br.com.raizesnordeste.raizesnordeste.dto.UnidadeRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.UnidadeResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Unidade;
 import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 
 // componente Spring responsável pelas operações de Unidade e pela aplicação das regras de negócio
@@ -21,14 +24,12 @@ public class UnidadeService {
         this.unidadeRepository = unidadeRepository;
     }
 
-    // delimita uma transação de consulta, sinalizada como somente leitura
+    // consulta uma página diretamente no banco, com ordenação estável por ID
     @Transactional(readOnly = true)
-    // consulta todos os registros e retorna os DTOs correspondentes
-    public List<UnidadeResponseDTO> listarTodas() {
-        return unidadeRepository.findAll()
-                .stream()
-                .map(UnidadeResponseDTO::fromEntity)
-                .toList();
+    public Page<UnidadeResponseDTO> listarTodas(int pagina, int tamanho) {
+        return unidadeRepository.findAll(
+                PaginacaoUtils.criar(pagina, tamanho, Sort.by("id").ascending())
+        ).map(UnidadeResponseDTO::fromEntity);
     }
 
     @Transactional(readOnly = true)

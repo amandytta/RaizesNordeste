@@ -200,7 +200,7 @@ class AuthIntegrationTest {
         emailsUsuariosTeste.clear();
     }
 
-    // verifica se um usuario ativo consegue realizar login e receber um token JWT utilizando a autenticacao real.
+    // teste 1: verifica se um usuario ativo consegue realizar login e receber um token JWT utilizando a autenticacao real.
     @Test
     void deveRealizarLoginComSucesso() throws Exception {
 
@@ -239,7 +239,7 @@ class AuthIntegrationTest {
                 .andExpect(header().string("Cache-Control", "no-store"));
     }
 
-    // verifica a assinatura e as claims do JWT retornado pelo login
+    // teste 2: verifica a assinatura e as claims do JWT retornado pelo login
     @Test
     void deveGerarTokenJwtValidoComClaimsCorretas() throws Exception {
 
@@ -306,7 +306,7 @@ class AuthIntegrationTest {
         );
     }
 
-    // verifica se um administrador autenticado com JWT valido consegue acessar um endpoint protegido da API
+    // teste 3: verifica se um administrador autenticado com JWT valido consegue acessar um endpoint protegido da API
     @Test
     void devePermitirAcessoAdministrativoComTokenValido() throws Exception {
 
@@ -351,23 +351,24 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$").isArray());
     }
 
-    // verifica se um usuário não autenticado consegue consultar os produtos disponibilizados publicamente.
+    // test 4: verifica se a listagem paginada de produtos permanece publica
     @Test
     void devePermitirAcessoPublicoSemToken() throws Exception {
 
-        // realiza uma requisicao sem o cabecalho Authorization
-        mockMvc.perform(
-                        get("/api/produtos")
-                )
+        // realiza a consulta sem o cabecalho Authorization
+        mockMvc.perform(get("/api/produtos"))
 
-                // confirma que o acesso publico foi autorizado
+                // confirma que o acesso publico continua autorizado
                 .andExpect(status().isOk())
 
-                // confirma que a resposta possui uma lista de produtos
-                .andExpect(jsonPath("$").isArray());
+                // verifica a nova estrutura da resposta paginada
+                .andExpect(jsonPath("$.conteudo").isArray())
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.totalElementos").isNumber())
+                .andExpect(jsonPath("$.totalPaginas").isNumber());
     }
 
-    // verifica se um usuario sem token JWT e impedido de acessar um endpoint protegido da API.
+    // teste 5: verifica se um usuario sem token JWT e impedido de acessar um endpoint protegido da API.
     @Test
     void deveBloquearAcessoProtegidoSemToken() throws Exception {
 
@@ -404,7 +405,7 @@ class AuthIntegrationTest {
                 ));
     }
 
-    // verifica se a API bloqueia requisicoes que apresentam um token JWT invalido
+    // teste 6: verifica se a API bloqueia requisicoes que apresentam um token JWT invalido
     @Test
     void deveBloquearAcessoComTokenInvalido() throws Exception {
 
@@ -448,7 +449,7 @@ class AuthIntegrationTest {
                 ));
     }
 
-    // verifica se um cliente autenticado com JWT valido e impedido de acessar um endpoint administrativo
+    // teste 7: verifica se um cliente autenticado com JWT valido e impedido de acessar um endpoint administrativo
     @Test
     void deveBloquearAcessoAdministrativoComTokenDeCliente() throws Exception {
 
@@ -512,7 +513,7 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.timestamp").isNotEmpty());
     }
 
-    // verifica se a API rejeita a autenticação de um usuario existente que informa uma senha incorreta
+    // teste 8: verifica se a API rejeita a autenticação de um usuario existente que informa uma senha incorreta
     @Test
     void deveRejeitarLoginComSenhaIncorreta() throws Exception {
 
@@ -559,7 +560,7 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.token").doesNotExist());
     }
 
-    // verifica se a API rejeita tentativas de autenticação realizadas com um usuario inexistente
+    // teste 9: verifica se a API rejeita tentativas de autenticação realizadas com um usuario inexistente
     @Test
     void deveRejeitarLoginComUsuarioInexistente() throws Exception {
 
@@ -616,7 +617,7 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.token").doesNotExist());
     }
 
-    // verifica se a API impede a autenticação de um usuario inativo, mesmo com credenciais corretas
+    // teste 10: verifica se a API impede a autenticação de um usuario inativo, mesmo com credenciais corretas
     @Test
     void deveRejeitarLoginComUsuarioInativo() throws Exception {
 
@@ -663,7 +664,7 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.token").doesNotExist());
     }
 
-    // verifica se a API rejeita requisiçoes de login que possuem dados fora das regras de validação
+    // teste 11: verifica se a API rejeita requisiçoes de login que possuem dados fora das regras de validação
     @Test
     void deveRejeitarLoginComDadosInvalidos() throws Exception {
 
@@ -717,7 +718,7 @@ class AuthIntegrationTest {
                 .andExpect(jsonPath("$.token").doesNotExist());
     }
 
-    // verifica se a API rejeita um token JWT que teve sua assinatura digital adulterada
+    // teste 12: verifica se a API rejeita um token JWT que teve sua assinatura digital adulterada
     @Test
     void deveRejeitarTokenComAssinaturaAdulterada() throws Exception {
 
@@ -816,7 +817,7 @@ class AuthIntegrationTest {
                 ));
     }
 
-    // verifica se a API rejeita um token JWT expirado, mesmo quando sua assinatura criptográfica e valida
+    // teste 13: verifica se a API rejeita um token JWT expirado, mesmo quando sua assinatura criptográfica e valida
     @Test
     void deveRejeitarTokenExpirado() throws Exception {
 

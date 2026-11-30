@@ -4,11 +4,13 @@ import br.com.raizesnordeste.raizesnordeste.dto.*;
 import br.com.raizesnordeste.raizesnordeste.entity.*;
 import br.com.raizesnordeste.raizesnordeste.enums.*;
 import br.com.raizesnordeste.raizesnordeste.repository.*;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
+
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
+
 import java.math.RoundingMode;
 import java.util.Map;
 
@@ -55,14 +57,25 @@ public class FidelidadeService {
                 .map(Fidelidade::getSaldoPontos).orElse(0L), consentimento(u));
     }
 
+    // consulta o historico paginado do cliente autenticado
     @Transactional(readOnly = true)
-    public Page<MovimentacaoFidelidadeResponseDTO> listarHistorico(String email, int pagina, int tamanho) {
+    public Page<MovimentacaoFidelidadeResponseDTO> listarHistorico(
+            String email,
+            int pagina,
+            int tamanho
+    ) {
+
+        // garante que somente clientes ativos consultem seu historico
         Usuario u = cliente(email);
-        if (pagina < 0 || tamanho < 1 || tamanho > 100) {
-            throw new IllegalArgumentException("Paginação inválida.");
-        }
-        return movimentos.findByFidelidadeUsuarioIdOrderByDataMovimentacaoDescIdDesc(
-                u.getId(), PageRequest.of(pagina, tamanho)).map(this::converter);
+
+        // consulta os registros com paginacao diretamente no banco
+        // preserva a ordenacao cronologica definida pelo repositorio
+        return movimentos
+                .findByFidelidadeUsuarioIdOrderByDataMovimentacaoDescIdDesc(
+                        u.getId(),
+                        PaginacaoUtils.criar(pagina, tamanho)
+                )
+                .map(this::converter);
     }
 
     // exige a transação do pagamento; o bloqueio do usuário também serializa a primeira criação da conta e as decisões de consentimento

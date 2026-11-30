@@ -2,11 +2,11 @@ package br.com.raizesnordeste.raizesnordeste.service;
 
 import br.com.raizesnordeste.raizesnordeste.repository.CategoriaRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoRepository;
-
 import br.com.raizesnordeste.raizesnordeste.dto.ProdutoRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Categoria;
 import br.com.raizesnordeste.raizesnordeste.dto.ProdutoResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Produto;
+import br.com.raizesnordeste.raizesnordeste.exception.DadosInvalidosException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +16,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.ArgumentCaptor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.util.Optional;
 import java.util.List;
@@ -240,24 +245,27 @@ class ProdutoServiceTest {
         produto2.setDescricao("Tapioca tradicional recheada");
 
         // simular os produtos encontrados
-        when(produtoRepository.findAll())
-                .thenReturn(List.of(produto1, produto2));
+        when(produtoRepository.findAll(PageRequest.of(0, 20, Sort.by("id").ascending())))
+                .thenReturn(new PageImpl<>(List.of(produto1, produto2), PageRequest.of(0, 20, Sort.by("id").ascending()), 2));
 
-        List<ProdutoResponseDTO> resposta =
-                produtoService.listarTodos();
+        Page<ProdutoResponseDTO> resposta =
+                produtoService.listarTodos(0, 20);
 
         // assert: verificar os resultados
         assertNotNull(resposta);
-        assertEquals(2, resposta.size());
+        assertEquals(2, resposta.getNumberOfElements());
+        assertEquals(2L, resposta.getTotalElements());
+        assertEquals(1, resposta.getTotalPages());
+        assertEquals(20, resposta.getSize());
 
         // confere os dados ou a condição esperada para este cenário
-        assertEquals("Cuscuz nordestino", resposta.get(0).nome());
-        assertEquals("Tapioca nordestina", resposta.get(1).nome());
-        assertEquals(1L, resposta.get(0).categoriaId());
-        assertEquals(1L, resposta.get(1).categoriaId());
+        assertEquals("Cuscuz nordestino", resposta.getContent().get(0).nome());
+        assertEquals("Tapioca nordestina", resposta.getContent().get(1).nome());
+        assertEquals(1L, resposta.getContent().get(0).categoriaId());
+        assertEquals(1L, resposta.getContent().get(1).categoriaId());
 
         // confirmar a consulta ao Repository
-        verify(produtoRepository).findAll();
+        verify(produtoRepository).findAll(PageRequest.of(0, 20, Sort.by("id").ascending()));
     }
 
     // teste 6: confirma que a ausência de produtos resulta em uma lista vazia
@@ -265,18 +273,26 @@ class ProdutoServiceTest {
     void deveRetornarListaVaziaQuandoNaoExistemProdutos() {
 
         // arrange: simular um banco sem produtos
-        when(produtoRepository.findAll())
-                .thenReturn(List.of());
+        when(produtoRepository.findAll(PageRequest.of(0, 20, Sort.by("id").ascending())))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20, Sort.by("id").ascending()), 0));
 
         // act: executar a listagem
-        List<ProdutoResponseDTO> resposta =
-                produtoService.listarTodos();
+        Page<ProdutoResponseDTO> resposta =
+                produtoService.listarTodos(0, 20);
 
         // assert: verificar o resultado
         assertNotNull(resposta);
         assertTrue(resposta.isEmpty());
-        assertEquals(0, resposta.size());
+        assertEquals(0, resposta.getNumberOfElements());
 
-        verify(produtoRepository).findAll();
+        verify(produtoRepository).findAll(PageRequest.of(0, 20, Sort.by("id").ascending()));
+    }
+    // rejeita parâmetros inválidos antes de consultar o banco de dados
+    @Test
+    void deveRejeitarPaginacaoInvalida() {
+        assertThrows(DadosInvalidosException.class, () -> produtoService.listarTodos(-1, 20));
+        assertThrows(DadosInvalidosException.class, () -> produtoService.listarTodos(0, 0));
+        assertThrows(DadosInvalidosException.class, () -> produtoService.listarTodos(0, 101));
+        verifyNoInteractions(produtoRepository);
     }
 }

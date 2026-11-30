@@ -6,11 +6,13 @@ import br.com.raizesnordeste.raizesnordeste.entity.Categoria;
 import br.com.raizesnordeste.raizesnordeste.entity.Produto;
 import br.com.raizesnordeste.raizesnordeste.repository.CategoriaRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 
 // componente Spring responsável pelas operações de Produto e pela aplicação das regras de negócio
@@ -29,14 +31,12 @@ public class ProdutoService {
         this.categoriaRepository = categoriaRepository;
     }
 
-    // delimita uma transação de consulta, sinalizada como somente leitura
+    // consulta uma página diretamente no banco, com ordenação estável por ID
     @Transactional(readOnly = true)
-    // consulta todos os registros e retorna os DTOs correspondentes
-    public List<ProdutoResponseDTO> listarTodos() {
-        return produtoRepository.findAll()
-                .stream()
-                .map(ProdutoResponseDTO::fromEntity)
-                .toList();
+    public Page<ProdutoResponseDTO> listarTodos(int pagina, int tamanho) {
+        return produtoRepository.findAll(
+                PaginacaoUtils.criar(pagina, tamanho, Sort.by("id").ascending())
+        ).map(ProdutoResponseDTO::fromEntity);
     }
 
     // delimita uma transação de consulta, sinalizada como somente leitura

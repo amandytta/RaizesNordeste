@@ -8,11 +8,13 @@ import br.com.raizesnordeste.raizesnordeste.entity.ProdutoUnidade;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoUnidadeRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 
 // componente Spring responsável pelas operações de ProdutoUnidade e pela aplicação das regras de negócio
@@ -34,15 +36,12 @@ public class ProdutoUnidadeService {
         this.unidadeRepository = unidadeRepository;
     }
 
-    // delimita uma transação de consulta, sinalizada como somente leitura
+    // consulta uma página diretamente no banco, com ordenação estável por ID
     @Transactional(readOnly = true)
-    // consulta todos os registros e retorna os DTOs correspondentes
-    public List<ProdutoUnidadeResponseDTO> listarTodos() {
-
-        return produtoUnidadeRepository.findAll()
-                .stream()
-                .map(ProdutoUnidadeResponseDTO::fromEntity)
-                .toList();
+    public Page<ProdutoUnidadeResponseDTO> listarTodos(int pagina, int tamanho) {
+        return produtoUnidadeRepository.findAll(
+                PaginacaoUtils.criar(pagina, tamanho, Sort.by("id").ascending())
+        ).map(ProdutoUnidadeResponseDTO::fromEntity);
     }
 
     @Transactional(readOnly = true)
@@ -60,8 +59,10 @@ public class ProdutoUnidadeService {
 
     @Transactional(readOnly = true)
     // consulta o cardápio de uma unidade ativa, incluindo apenas associações disponíveis e produtos ativos
-    public List<ProdutoUnidadeResponseDTO> listarCardapioPorUnidade(
-            Long unidadeId
+    public Page<ProdutoUnidadeResponseDTO> listarCardapioPorUnidade(
+            Long unidadeId,
+            int pagina,
+            int tamanho
     ) {
 
         Unidade unidade = unidadeRepository.findById(unidadeId)
@@ -76,15 +77,13 @@ public class ProdutoUnidadeService {
             );
         }
 
-        // consulta as associações disponíveis e filtra produtos ativos; não filtra pelo saldo de estoque
+        // aplica os filtros antes da paginação, preservando produtos com estoque zero
         return produtoUnidadeRepository
-                .findByUnidadeIdAndDisponivelTrue(unidadeId)
-                .stream()
-                .filter(item -> Boolean.TRUE.equals(
-                        item.getProduto().getAtivo()
-                ))
-                .map(ProdutoUnidadeResponseDTO::fromEntity)
-                .toList();
+                .findByUnidadeIdAndDisponivelTrueAndProdutoAtivoTrue(
+                        unidadeId,
+                        PaginacaoUtils.criar(pagina, tamanho, Sort.by("id").ascending())
+                )
+                .map(ProdutoUnidadeResponseDTO::fromEntity);
     }
 
     // delimita a transação; falhas não verificadas provocam rollback por padrão

@@ -2,6 +2,7 @@ package br.com.raizesnordeste.raizesnordeste.controller;
 
 import br.com.raizesnordeste.raizesnordeste.dto.ProdutoUnidadeRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.ProdutoUnidadeResponseDTO;
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.service.ProdutoUnidadeService;
 
 import jakarta.validation.Valid;
@@ -10,7 +11,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
 
 // expõe os endpoints REST de ProdutoUnidade; a camada de serviço executa as regras de negócio
 @RestController
@@ -26,14 +26,15 @@ public class ProdutoUnidadeController {
         this.produtoUnidadeService = produtoUnidadeService;
     }
 
-    // mapeia uma consulta HTTP GET, com retorno HTTP 200 em caso de sucesso
+    // consulta os registros com paginação e retorna HTTP 200
     @GetMapping
-    // consulta todos os registros e retorna os DTOs correspondentes
-    public ResponseEntity<List<ProdutoUnidadeResponseDTO>> listarTodos() {
-
-        return ResponseEntity.ok(
-                produtoUnidadeService.listarTodos()
-        );
+    public ResponseEntity<PaginaResponseDTO<ProdutoUnidadeResponseDTO>> listarTodos(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho
+    ) {
+        return ResponseEntity.ok(PaginaResponseDTO.fromPage(
+                produtoUnidadeService.listarTodos(pagina, tamanho)
+        ));
     }
 
     // mapeia a consulta por ID recebido na URL
@@ -48,16 +49,16 @@ public class ProdutoUnidadeController {
         );
     }
 
-    // mapeia a consulta do cardápio pelo ID da unidade
+    // consulta o cardápio paginado da unidade informada
     @GetMapping("/cardapio/{unidadeId}")
-    // recebe o identificador da unidade e delega a consulta do cardápio ao serviço
-    public ResponseEntity<List<ProdutoUnidadeResponseDTO>> listarCardapio(
-            @PathVariable Long unidadeId
+    public ResponseEntity<PaginaResponseDTO<ProdutoUnidadeResponseDTO>> listarCardapio(
+            @PathVariable Long unidadeId,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho
     ) {
-
-        return ResponseEntity.ok(
-                produtoUnidadeService.listarCardapioPorUnidade(unidadeId)
-        );
+        return ResponseEntity.ok(PaginaResponseDTO.fromPage(
+                produtoUnidadeService.listarCardapioPorUnidade(unidadeId, pagina, tamanho)
+        ));
     }
 
     // mapeia o cadastro HTTP POST; @Valid valida o corpo e o sucesso retorna HTTP 201

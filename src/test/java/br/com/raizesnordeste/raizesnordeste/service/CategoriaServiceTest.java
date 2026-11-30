@@ -2,10 +2,16 @@ package br.com.raizesnordeste.raizesnordeste.service;
 
 import br.com.raizesnordeste.raizesnordeste.dto.CategoriaRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.repository.CategoriaRepository;
+import br.com.raizesnordeste.raizesnordeste.entity.Categoria;
+import br.com.raizesnordeste.raizesnordeste.exception.DadosInvalidosException;
+
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.mockito.Mockito;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
-import br.com.raizesnordeste.raizesnordeste.entity.Categoria;
+
 import java.util.Optional;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -163,20 +169,23 @@ class CategoriaServiceTest {
         categoria2.setAtiva(true);
 
         // define o resultado que o repositório simulado deve retornar nesta consulta
-        when(categoriaRepository.findAll())
-                .thenReturn(List.of(categoria1, categoria2));
+        when(categoriaRepository.findAll(PageRequest.of(0, 20, Sort.by("id").ascending())))
+                .thenReturn(new PageImpl<>(List.of(categoria1, categoria2), PageRequest.of(0, 20, Sort.by("id").ascending()), 2));
 
         // executa o método real do serviço com as dependências simuladas.
-        var resposta = categoriaService.listarTodas();
+        var resposta = categoriaService.listarTodas(0, 20);
 
         // confere os dados ou a condição esperada para este cenário
-        assertEquals(2, resposta.size());
+        assertEquals(2, resposta.getNumberOfElements());
+        assertEquals(2L, resposta.getTotalElements());
+        assertEquals(1, resposta.getTotalPages());
+        assertEquals(20, resposta.getSize());
 
-        assertEquals("Pratos típicos", resposta.get(0).nome());
-        assertEquals("Sobremesas", resposta.get(1).nome());
+        assertEquals("Pratos típicos", resposta.getContent().get(0).nome());
+        assertEquals("Sobremesas", resposta.getContent().get(1).nome());
 
         // verifica a interação esperada com o repositório simulado
-        verify(categoriaRepository).findAll();
+        verify(categoriaRepository).findAll(PageRequest.of(0, 20, Sort.by("id").ascending()));
     }
 
     // teste 6: garante uma lista vazia, e não nula, quando não há categorias
@@ -184,11 +193,11 @@ class CategoriaServiceTest {
     void deveRetornarListaVaziaQuandoNaoExistemCategorias() {
 
         // define o resultado que o repositório simulado deve retornar nesta consulta
-        when(categoriaRepository.findAll())
-                .thenReturn(List.of());
+        when(categoriaRepository.findAll(PageRequest.of(0, 20, Sort.by("id").ascending())))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20, Sort.by("id").ascending()), 0));
 
         // executa o método real do serviço com as dependências simuladas
-        var resposta = categoriaService.listarTodas();
+        var resposta = categoriaService.listarTodas(0, 20);
 
         // confere os dados ou a condição esperada para este cenário
         assertNotNull(resposta);
@@ -196,6 +205,14 @@ class CategoriaServiceTest {
         assertTrue(resposta.isEmpty());
 
         // verifica a interação esperada com o repositório simulado
-        verify(categoriaRepository).findAll();
+        verify(categoriaRepository).findAll(PageRequest.of(0, 20, Sort.by("id").ascending()));
+    }
+    // rejeita parâmetros inválidos antes de consultar o banco de dados
+    @Test
+    void deveRejeitarPaginacaoInvalida() {
+        assertThrows(DadosInvalidosException.class, () -> categoriaService.listarTodas(-1, 20));
+        assertThrows(DadosInvalidosException.class, () -> categoriaService.listarTodas(0, 0));
+        assertThrows(DadosInvalidosException.class, () -> categoriaService.listarTodas(0, 101));
+        verifyNoInteractions(categoriaRepository);
     }
 }

@@ -2,14 +2,15 @@ package br.com.raizesnordeste.raizesnordeste.controller;
 
 import br.com.raizesnordeste.raizesnordeste.dto.UnidadeRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.UnidadeResponseDTO;
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.service.UnidadeService;
+
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
 
 // expõe os endpoints REST de Unidade; a camada de serviço executa as regras de negócio
 @RestController
@@ -23,11 +24,15 @@ public class UnidadeController {
         this.unidadeService = unidadeService;
     }
 
-    // mapeia uma consulta HTTP GET, com retorno HTTP 200 em caso de sucesso
+    // consulta os registros com paginação e retorna HTTP 200
     @GetMapping
-    // consulta todos os registros e retorna os DTOs correspondentes
-    public ResponseEntity<List<UnidadeResponseDTO>> listarTodas() {
-        return ResponseEntity.ok(unidadeService.listarTodas());
+    public ResponseEntity<PaginaResponseDTO<UnidadeResponseDTO>> listarTodas(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho
+    ) {
+        return ResponseEntity.ok(PaginaResponseDTO.fromPage(
+                unidadeService.listarTodas(pagina, tamanho)
+        ));
     }
 
     // mapeia a consulta por ID recebido na URL

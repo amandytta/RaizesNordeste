@@ -4,10 +4,13 @@ import br.com.raizesnordeste.raizesnordeste.dto.CategoriaRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.CategoriaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Categoria;
 import br.com.raizesnordeste.raizesnordeste.repository.CategoriaRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.NoSuchElementException;
 
 // componente Spring responsável pelas operações de Categoria e pela aplicação das regras de negócio
@@ -21,14 +24,12 @@ public class CategoriaService {
         this.categoriaRepository = categoriaRepository;
     }
 
-    // delimita uma transação de consulta, sinalizada como somente leitura
+    // consulta uma página diretamente no banco, com ordenação estável por ID
     @Transactional(readOnly = true)
-    // consulta todos os registros e retorna os DTOs correspondentes
-    public List<CategoriaResponseDTO> listarTodas() {
-        return categoriaRepository.findAll()
-                .stream()
-                .map(CategoriaResponseDTO::fromEntity)
-                .toList();
+    public Page<CategoriaResponseDTO> listarTodas(int pagina, int tamanho) {
+        return categoriaRepository.findAll(
+                PaginacaoUtils.criar(pagina, tamanho, Sort.by("id").ascending())
+        ).map(CategoriaResponseDTO::fromEntity);
     }
 
     @Transactional(readOnly = true)

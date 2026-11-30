@@ -12,18 +12,24 @@ import br.com.raizesnordeste.raizesnordeste.repository.PedidoRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoUnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 
 // concentra as regras de negócio relacionadas aos pedidos
 @Service
@@ -226,9 +232,11 @@ public class PedidoService {
 
     // lista todos os pedidos da rede com filtro opcional por canal
     @Transactional(readOnly = true)
-    public List<PedidoResponseDTO> listarTodos(
+    public Page<PedidoResponseDTO> listarTodos(
             CanalPedido canalPedido,
-            String emailUsuario
+            String emailUsuario,
+            int pagina,
+            int tamanho
     ) {
 
         // restringe o histórico global aos administradores
@@ -237,25 +245,25 @@ public class PedidoService {
         );
 
         // realiza a consulta de acordo com o filtro informado
-        List<Pedido> pedidos = canalPedido == null
-                ? pedidoRepository.findAllByOrderByDataCriacaoDesc()
-                : pedidoRepository
-                .findByCanalPedidoOrderByDataCriacaoDesc(
-                        canalPedido
-                );
+        // ordena por data e ID para desempatar pedidos criados no mesmo instante
+        Pageable pageable = PaginacaoUtils.criar(pagina, tamanho,
+                Sort.by(Sort.Direction.DESC, "dataCriacao", "id"));
 
-        // converte os pedidos para o formato de resposta da API
-        return pedidos.stream()
-                .map(this::converterParaResponseDTO)
-                .toList();
+        // aplica os filtros antes de paginar e converte somente os registros da pagina
+        Page<Pedido> pedidos = canalPedido == null
+                ? pedidoRepository.findAll(pageable)
+                : pedidoRepository.findByCanalPedido(canalPedido, pageable);
+        return pedidos.map(this::converterParaResponseDTO);
     }
 
     // lista os pedidos de uma unidade com filtro opcional por canal
     @Transactional(readOnly = true)
-    public List<PedidoResponseDTO> listarPorUnidade(
+    public Page<PedidoResponseDTO> listarPorUnidade(
             Long unidadeId,
             CanalPedido canalPedido,
-            String emailUsuario
+            String emailUsuario,
+            int pagina,
+            int tamanho
     ) {
 
         // verifica se o usuário possui acesso à unidade solicitada
@@ -265,26 +273,24 @@ public class PedidoService {
         );
 
         // recupera os pedidos da unidade
-        List<Pedido> pedidos = canalPedido == null
-                ? pedidoRepository
-                .findByUnidadeIdOrderByDataCriacaoDesc(unidadeId)
-                : pedidoRepository
-                .findByUnidadeIdAndCanalPedidoOrderByDataCriacaoDesc(
-                        unidadeId,
-                        canalPedido
-                );
+        // ordena por data e ID para desempatar pedidos criados no mesmo instante
+        Pageable pageable = PaginacaoUtils.criar(pagina, tamanho,
+                Sort.by(Sort.Direction.DESC, "dataCriacao", "id"));
 
-        // converte os pedidos encontrados
-        return pedidos.stream()
-                .map(this::converterParaResponseDTO)
-                .toList();
+        // aplica os filtros antes de paginar e converte somente os registros da pagina
+        Page<Pedido> pedidos = canalPedido == null
+                ? pedidoRepository.findByUnidadeId(unidadeId, pageable)
+                : pedidoRepository.findByUnidadeIdAndCanalPedido(unidadeId, canalPedido, pageable);
+        return pedidos.map(this::converterParaResponseDTO);
     }
 
     // lista os pedidos associados ao próprio cliente autenticado
     @Transactional(readOnly = true)
-    public List<PedidoResponseDTO> listarMeusPedidos(
+    public Page<PedidoResponseDTO> listarMeusPedidos(
             CanalPedido canalPedido,
-            String emailUsuario
+            String emailUsuario,
+            int pagina,
+            int tamanho
     ) {
 
         // recupera o usuário autenticado
@@ -298,21 +304,15 @@ public class PedidoService {
         }
 
         // recupera os pedidos do cliente com filtro opcional por canal
-        List<Pedido> pedidos = canalPedido == null
-                ? pedidoRepository
-                .findByUsuarioIdOrderByDataCriacaoDesc(
-                        usuario.getId()
-                )
-                : pedidoRepository
-                .findByUsuarioIdAndCanalPedidoOrderByDataCriacaoDesc(
-                        usuario.getId(),
-                        canalPedido
-                );
+        // ordena por data e ID para desempatar pedidos criados no mesmo instante
+        Pageable pageable = PaginacaoUtils.criar(pagina, tamanho,
+                Sort.by(Sort.Direction.DESC, "dataCriacao", "id"));
 
-        // converte os pedidos encontrados
-        return pedidos.stream()
-                .map(this::converterParaResponseDTO)
-                .toList();
+        // aplica os filtros antes de paginar e converte somente os registros da pagina
+        Page<Pedido> pedidos = canalPedido == null
+                ? pedidoRepository.findByUsuarioId(usuario.getId(), pageable)
+                : pedidoRepository.findByUsuarioIdAndCanalPedido(usuario.getId(), canalPedido, pageable);
+        return pedidos.map(this::converterParaResponseDTO);
     }
 
     // recupera um pedido específico respeitando as permissões

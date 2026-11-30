@@ -6,6 +6,8 @@ import br.com.raizesnordeste.raizesnordeste.enums.StatusPedido;
 
 import jakarta.persistence.LockModeType;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +15,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+
 
 // disponibiliza as operações de persistência e consulta dos pedidos
 public interface PedidoRepository extends JpaRepository<Pedido, Long> {
@@ -48,6 +51,13 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
             Long unidadeId,
             StatusPedido status
     );
+
+    // consultas paginadas com filtros aplicados diretamente no banco
+    Page<Pedido> findByCanalPedido(CanalPedido canalPedido, Pageable pageable);
+    Page<Pedido> findByUnidadeId(Long unidadeId, Pageable pageable);
+    Page<Pedido> findByUnidadeIdAndCanalPedido(Long unidadeId, CanalPedido canalPedido, Pageable pageable);
+    Page<Pedido> findByUsuarioId(Long usuarioId, Pageable pageable);
+    Page<Pedido> findByUsuarioIdAndCanalPedido(Long usuarioId, CanalPedido canalPedido, Pageable pageable);
 
     // recupera um pedido com bloqueio exclusivo para atualização
     // evita alterações concorrentes durante pagamentos e mudanças de status

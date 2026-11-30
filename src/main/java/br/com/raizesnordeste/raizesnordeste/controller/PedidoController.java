@@ -5,6 +5,7 @@ import br.com.raizesnordeste.raizesnordeste.dto.PedidoResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.PedidoStatusRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.enums.CanalPedido;
 import br.com.raizesnordeste.raizesnordeste.service.PedidoService;
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 
 import jakarta.validation.Valid;
 
@@ -14,7 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
+
 
 // disponibiliza os endpoints REST relacionados aos pedidos
 @RestController
@@ -59,17 +60,21 @@ public class PedidoController {
     // lista todos os pedidos da rede
     // permite filtrar os pedidos pelo canal de atendimento
     @GetMapping
-    public ResponseEntity<List<PedidoResponseDTO>> listarTodos(
+    public ResponseEntity<PaginaResponseDTO<PedidoResponseDTO>> listarTodos(
             @RequestParam(required = false) CanalPedido canalPedido,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication
     ) {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(pedidoService.listarTodos(
+                .body(PaginaResponseDTO.fromPage(pedidoService.listarTodos(
                         canalPedido,
-                        authentication.getName()
-                ));
+                        authentication.getName(),
+                        pagina,
+                        tamanho
+                )));
     }
 
     // recupera um pedido específico respeitando as permissões
@@ -90,34 +95,42 @@ public class PedidoController {
     // lista os pedidos de uma unidade autorizada
     // permite utilizar o canal como filtro opcional
     @GetMapping("/unidade/{unidadeId}")
-    public ResponseEntity<List<PedidoResponseDTO>> listarPorUnidade(
+    public ResponseEntity<PaginaResponseDTO<PedidoResponseDTO>> listarPorUnidade(
             @PathVariable Long unidadeId,
             @RequestParam(required = false) CanalPedido canalPedido,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication
     ) {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(pedidoService.listarPorUnidade(
+                .body(PaginaResponseDTO.fromPage(pedidoService.listarPorUnidade(
                         unidadeId,
                         canalPedido,
-                        authentication.getName()
-                ));
+                        authentication.getName(),
+                        pagina,
+                        tamanho
+                )));
     }
 
     // lista os pedidos do próprio cliente autenticado
     @GetMapping("/meus")
-    public ResponseEntity<List<PedidoResponseDTO>> listarMeusPedidos(
+    public ResponseEntity<PaginaResponseDTO<PedidoResponseDTO>> listarMeusPedidos(
             @RequestParam(required = false) CanalPedido canalPedido,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication
     ) {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(pedidoService.listarMeusPedidos(
+                .body(PaginaResponseDTO.fromPage(pedidoService.listarMeusPedidos(
                         canalPedido,
-                        authentication.getName()
-                ));
+                        authentication.getName(),
+                        pagina,
+                        tamanho
+                )));
     }
 
     // atualiza o status operacional de um pedido

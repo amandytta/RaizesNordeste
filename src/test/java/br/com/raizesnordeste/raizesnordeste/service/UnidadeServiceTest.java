@@ -2,10 +2,17 @@ package br.com.raizesnordeste.raizesnordeste.service;
 
 import br.com.raizesnordeste.raizesnordeste.dto.UnidadeRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
+import br.com.raizesnordeste.raizesnordeste.exception.DadosInvalidosException;
+import br.com.raizesnordeste.raizesnordeste.entity.Unidade;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
-import br.com.raizesnordeste.raizesnordeste.entity.Unidade;
+
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
 import java.util.Optional;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -13,6 +20,7 @@ import java.util.NoSuchElementException;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
+
 
 // testa as regras de cadastro e consulta de unidades sem acessar o banco de dados
 class UnidadeServiceTest {
@@ -195,27 +203,30 @@ class UnidadeServiceTest {
         unidade2.setEstado("RJ");
 
         // define o resultado que o repositório simulado deve retornar nesta consulta
-        when(unidadeRepository.findAll())
-                .thenReturn(List.of(unidade1, unidade2));
+        when(unidadeRepository.findAll(PageRequest.of(0, 20, Sort.by("id").ascending())))
+                .thenReturn(new PageImpl<>(List.of(unidade1, unidade2), PageRequest.of(0, 20, Sort.by("id").ascending()), 2));
 
         // executa o método real do serviço com as dependências simuladas
-        var resposta = unidadeService.listarTodas();
+        var resposta = unidadeService.listarTodas(0, 20);
 
         // confere os dados ou a condição esperada para este cenário
-        assertEquals(2, resposta.size());
+        assertEquals(2, resposta.getNumberOfElements());
+        assertEquals(2L, resposta.getTotalElements());
+        assertEquals(1, resposta.getTotalPages());
+        assertEquals(20, resposta.getSize());
 
         assertEquals(
                 "Raizes do Nordeste - Centro",
-                resposta.get(0).nome()
+                resposta.getContent().get(0).nome()
         );
 
         assertEquals(
                 "Raizes do Nordeste - Copacabana",
-                resposta.get(1).nome()
+                resposta.getContent().get(1).nome()
         );
 
         // verifica a interação esperada com o repositório simulado
-        verify(unidadeRepository).findAll();
+        verify(unidadeRepository).findAll(PageRequest.of(0, 20, Sort.by("id").ascending()));
     }
 
     // teste 6: confirma que a listagem fica vazia quando não existem unidades
@@ -223,16 +234,24 @@ class UnidadeServiceTest {
     void deveRetornarListaVaziaQuandoNaoExistiremUnidades() {
 
         // define o resultado que o repositório simulado deve retornar nesta consulta
-        when(unidadeRepository.findAll())
-                .thenReturn(List.of());
+        when(unidadeRepository.findAll(PageRequest.of(0, 20, Sort.by("id").ascending())))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20, Sort.by("id").ascending()), 0));
 
         // executa o método real do serviço com as dependências simuladas
-        var resposta = unidadeService.listarTodas();
+        var resposta = unidadeService.listarTodas(0, 20);
 
         // confere os dados ou a condição esperada para este cenário
-        assertEquals(0, resposta.size());
+        assertEquals(0, resposta.getNumberOfElements());
 
         // verifica a interação esperada com o repositório simulado
-        verify(unidadeRepository).findAll();
+        verify(unidadeRepository).findAll(PageRequest.of(0, 20, Sort.by("id").ascending()));
+    }
+    // rejeita parâmetros inválidos antes de consultar o banco de dados
+    @Test
+    void deveRejeitarPaginacaoInvalida() {
+        assertThrows(DadosInvalidosException.class, () -> unidadeService.listarTodas(-1, 20));
+        assertThrows(DadosInvalidosException.class, () -> unidadeService.listarTodas(0, 0));
+        assertThrows(DadosInvalidosException.class, () -> unidadeService.listarTodas(0, 101));
+        verifyNoInteractions(unidadeRepository);
     }
 }

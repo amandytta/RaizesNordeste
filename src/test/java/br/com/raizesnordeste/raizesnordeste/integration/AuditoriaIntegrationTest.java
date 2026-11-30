@@ -112,7 +112,7 @@ class AuditoriaIntegrationTest {
         return id.longValue();
     }
 
-    // verifica cadastro público e administrativo, autoria e ausência de credenciais
+    // teste 1: verifica cadastro público e administrativo, autoria e ausência de credenciais
     @Test
     void deveAuditarCadastrosSemExporCredenciais() throws Exception {
         String admin = criarUsuarioTeste("ADMIN");
@@ -146,7 +146,7 @@ class AuditoriaIntegrationTest {
         assertFalse(resposta.contains(funcionario));
     }
 
-    // verifica histórico, paginação, filtros e rejeição de decisões duplicadas
+    // teste 2: verifica histórico, paginação, filtros e rejeição de decisões duplicadas
     @Test
     void deveConsultarEventosDeConsentimento() throws Exception {
         String cliente = criarUsuarioTeste("CLIENTE");
@@ -182,7 +182,7 @@ class AuditoriaIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.conteudo[?(@.id == " + evento2 + ")]").isNotEmpty());
     }
 
-    // restringe consultas e impede alterações mesmo por administradores
+    // teste 3: restringe consultas e impede alterações mesmo por administradores
     @Test
     void deveProtegerEndpoints() throws Exception {
         String admin = autenticarUsuario(criarUsuarioTeste("ADMIN"));
@@ -206,21 +206,52 @@ class AuditoriaIntegrationTest {
         assertEquals(1,contarEventos(ator));
     }
 
-    // valida o contrato atual de erros para filtros e paginação inválidos
+    // teste 4: valida os erros de paginacao e as restricoes dos filtros
     @Test
     void deveRejeitarParametrosInvalidos() throws Exception {
-        String admin = autenticarUsuario(criarUsuarioTeste("ADMIN"));
-        for (String[] filtro : List.of(new String[]{"pagina","-1"},new String[]{"tamanho","0"},
-                new String[]{"tamanho","101"},new String[]{"registroId","1"},new String[]{"usuarioId","0"},
-                new String[]{"entidade","!"})) {
-            mockMvc.perform(get(BASE).header("Authorization","Bearer "+admin).param(filtro[0],filtro[1]))
+
+        // autentica um administrador para consultar a auditoria
+        String admin = autenticarUsuario(
+                criarUsuarioTeste("ADMIN")
+        );
+
+        // parametros invalidos de paginacao devem retornar HTTP 400
+        for (String[] parametro : List.of(
+                new String[]{"pagina", "-1"},
+                new String[]{"tamanho", "0"},
+                new String[]{"tamanho", "101"}
+        )) {
+
+            mockMvc.perform(get(BASE)
+                            .header("Authorization", "Bearer " + admin)
+                            .param(parametro[0], parametro[1]))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.mensagem").isNotEmpty());
+        }
+
+        // preserva o contrato atual de rejeicao dos filtros invalidos
+        for (String[] filtro : List.of(
+                new String[]{"registroId", "1"},
+                new String[]{"usuarioId", "0"},
+                new String[]{"entidade", "!"}
+        )) {
+
+            mockMvc.perform(get(BASE)
+                            .header("Authorization", "Bearer " + admin)
+                            .param(filtro[0], filtro[1]))
                     .andExpect(status().isConflict());
         }
-        mockMvc.perform(get(BASE).header("Authorization","Bearer "+admin).param("entidade","USUARIO").param("acao","REGISTRAR"))
+
+        // rejeita combinacoes de filtros nao suportadas
+        mockMvc.perform(get(BASE)
+                        .header("Authorization", "Bearer " + admin)
+                        .param("entidade", "USUARIO")
+                        .param("acao", "REGISTRAR"))
                 .andExpect(status().isConflict());
     }
 
-    // verifica a auditoria de pedidos, pagamentos e operações rejeitadas
+    // teste 5: verifica a auditoria de pedidos, pagamentos e operações rejeitadas
     @Test
     void deveAuditarPedidoEPagamento() throws Exception {
         String cliente = criarUsuarioTeste("CLIENTE");
@@ -239,7 +270,7 @@ class AuditoriaIntegrationTest {
         assertEquals(48,consultarEstoque(produto));
     }
 
-    // força rollback após registrar o evento para verificar a atomicidade real
+    // teste 6: força rollback após registrar o evento para verificar a atomicidade real
     @Test
     void deveReverterAuditoriaComTransacaoOriginal() {
         String email = criarUsuarioTeste("CLIENTE");

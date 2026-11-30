@@ -4,9 +4,9 @@ import br.com.raizesnordeste.raizesnordeste.dto.AuditoriaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Auditoria;
 import br.com.raizesnordeste.raizesnordeste.entity.Usuario;
 import br.com.raizesnordeste.raizesnordeste.repository.AuditoriaRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -19,9 +19,6 @@ import java.util.NoSuchElementException;
 // centraliza o registro e a consulta dos eventos de auditoria
 @Service
 public class AuditoriaService {
-
-    // define o tamanho máximo permitido para cada página
-    private static final int TAMANHO_MAXIMO_PAGINA = 100;
 
     // dependências utilizadas pelo serviço
     private final AuditoriaRepository auditoriaRepository;
@@ -86,18 +83,8 @@ public class AuditoriaService {
                 emailUsuario
         );
 
-        // valida os parâmetros de paginação
-        if (pagina < 0) {
-            throw new IllegalArgumentException(
-                    "A página não pode ser negativa."
-            );
-        }
-
-        if (tamanho < 1 || tamanho > TAMANHO_MAXIMO_PAGINA) {
-            throw new IllegalArgumentException(
-                    "O tamanho da página deve estar entre 1 e 100."
-            );
-        }
+        // valida os parametros utilizando as regras compartilhadas
+        PaginacaoUtils.validar(pagina, tamanho);
 
         // valida os identificadores utilizados como filtros
         if (usuarioId != null && usuarioId <= 0) {
@@ -138,8 +125,8 @@ public class AuditoriaService {
             );
         }
 
-        // cria a configuração de paginação
-        Pageable pageable = PageRequest.of(pagina, tamanho);
+        // cria a configuracao de paginacao compartilhada
+        Pageable pageable = PaginacaoUtils.criar(pagina, tamanho);
 
         Page<Auditoria> eventos;
 

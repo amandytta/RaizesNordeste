@@ -1,6 +1,6 @@
 package br.com.raizesnordeste.raizesnordeste.controller;
 
-import br.com.raizesnordeste.raizesnordeste.dto.AuditoriaPaginaResponseDTO;
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.AuditoriaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.service.AuditoriaService;
 
@@ -27,7 +27,7 @@ public class AuditoriaController {
 
     // consulta os eventos com paginação e filtros opcionais
     @GetMapping
-    public ResponseEntity<AuditoriaPaginaResponseDTO> listar(
+    public ResponseEntity<PaginaResponseDTO<AuditoriaResponseDTO>> listar(
             @RequestParam(required = false) String entidade,
             @RequestParam(required = false) String acao,
             @RequestParam(required = false) Long usuarioId,
@@ -49,17 +49,9 @@ public class AuditoriaController {
                         authentication.getName()
                 );
 
-        // converte a página para o contrato de resposta da API
-        AuditoriaPaginaResponseDTO resposta =
-                new AuditoriaPaginaResponseDTO(
-                        resultado.getContent(),
-                        resultado.getNumber(),
-                        resultado.getSize(),
-                        resultado.getTotalElements(),
-                        resultado.getTotalPages(),
-                        resultado.isFirst(),
-                        resultado.isLast()
-                );
+        // converte a página utilizando o contrato compartilhado da API
+        PaginaResponseDTO<AuditoriaResponseDTO> resposta =
+                PaginaResponseDTO.fromPage(resultado);
 
         // retorna os dados sem permitir armazenamento em cache
         return ResponseEntity.ok()

@@ -150,21 +150,57 @@ class FidelidadeIntegrationTest {
         resgatar(t).andExpect(status().isConflict());
         historico(t).andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(1));
     }
-    // F09, F11: isolamento e paginação em ordem decrescente
-    @Test void deveIsolarEPaginarHistorico() throws Exception {
-        String a = autenticarUsuario(criarUsuarioTeste("CLIENTE")), b = autenticarUsuario(criarUsuarioTeste("CLIENTE"));
-        consentir(a,true);
-        pagar(a,pedido(a,"120.00"),"APROVADO").andExpect(status().isCreated());
-        resgatar(a).andExpect(status().isCreated());
-        conferirSaldo(b,0,false);
-        historico(b).andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(0));
-        for(int i=0;i<2;i++) {
-            mockMvc.perform(get(BASE+"/meu-historico").header("Authorization","Bearer "+a).param("pagina",String.valueOf(i)).param("tamanho","1"))
-                    .andExpect(status().isOk()).andExpect(jsonPath("$.totalPaginas").value(2))
-                    .andExpect(jsonPath("$.conteudo.length()").value(1)).andExpect(jsonPath("$.conteudo[0].tipo").value(i==0?"RESGATE":"CREDITO"));
+    // F09, F11: verifica isolamento, ordenação e validacao da paginação
+    @Test
+    void deveIsolarEPaginarHistorico() throws Exception {
+
+        // cria dois clientes independentes
+        String a = autenticarUsuario(criarUsuarioTeste("CLIENTE"));
+        String b = autenticarUsuario(criarUsuarioTeste("CLIENTE"));
+
+        // gera movimentações de crédito e resgate para o primeiro cliente
+        consentir(a, true);
+
+        pagar(a, pedido(a, "120.00"), "APROVADO")
+                .andExpect(status().isCreated());
+
+        resgatar(a)
+                .andExpect(status().isCreated());
+
+        // garante que o segundo cliente nao tenha acesso aos pontos do primeiro
+        conferirSaldo(b, 0, false);
+
+        historico(b)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(0));
+
+        // verifica a paginação e a ordenação decrescente do historico
+        for (int i = 0; i < 2; i++) {
+
+            mockMvc.perform(get(BASE + "/meu-historico")
+                            .header("Authorization", "Bearer " + a)
+                            .param("pagina", String.valueOf(i))
+                            .param("tamanho", "1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalPaginas").value(2))
+                    .andExpect(jsonPath("$.conteudo.length()").value(1))
+                    .andExpect(jsonPath("$.conteudo[0].tipo")
+                            .value(i == 0 ? "RESGATE" : "CREDITO"));
         }
-        for(String[] f: List.of(new String[]{"pagina","-1"},new String[]{"tamanho","0"},new String[]{"tamanho","101"})) {
-            mockMvc.perform(get(BASE+"/meu-historico").header("Authorization","Bearer "+a).param(f[0],f[1])).andExpect(status().isConflict());
+
+        // verifica a rejeicao de parametros invalidos com HTTP 400
+        for (String[] parametro : List.of(
+                new String[]{"pagina", "-1"},
+                new String[]{"tamanho", "0"},
+                new String[]{"tamanho", "101"}
+        )) {
+
+            mockMvc.perform(get(BASE + "/meu-historico")
+                            .header("Authorization", "Bearer " + a)
+                            .param(parametro[0], parametro[1]))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.mensagem").isNotEmpty());
         }
     }
     // F10: todos os endpoints exigem JWT e perfil de cliente

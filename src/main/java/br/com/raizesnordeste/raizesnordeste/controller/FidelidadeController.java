@@ -3,6 +3,7 @@ package br.com.raizesnordeste.raizesnordeste.controller;
 import br.com.raizesnordeste.raizesnordeste.dto.FidelidadeResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.MovimentacaoFidelidadeResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.service.FidelidadeService;
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 
 import org.springframework.data.domain.Page;
 import org.springframework.http.CacheControl;
@@ -11,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 // disponibiliza os endpoints do programa de fidelidade
 @RestController
@@ -46,7 +46,7 @@ public class FidelidadeController {
 
     // consulta o histórico paginado de movimentações do cliente
     @GetMapping("/meu-historico")
-    public ResponseEntity<HistoricoFidelidadeResponse> listarHistorico(
+    public ResponseEntity<PaginaResponseDTO<MovimentacaoFidelidadeResponseDTO>> listarHistorico(
             @RequestParam(defaultValue = "0") int pagina,
             @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication
@@ -59,17 +59,9 @@ public class FidelidadeController {
                         tamanho
                 );
 
-        // padroniza os dados retornados pela paginação
-        HistoricoFidelidadeResponse resposta =
-                new HistoricoFidelidadeResponse(
-                        resultado.getContent(),
-                        resultado.getNumber(),
-                        resultado.getSize(),
-                        resultado.getTotalElements(),
-                        resultado.getTotalPages(),
-                        resultado.isFirst(),
-                        resultado.isLast()
-                );
+        // converte o historico utilizando o contrato compartilhado da API
+        PaginaResponseDTO<MovimentacaoFidelidadeResponseDTO> resposta =
+                PaginaResponseDTO.fromPage(resultado);
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
@@ -91,17 +83,5 @@ public class FidelidadeController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
                 .body(resposta);
-    }
-
-    // define o formato estável da resposta paginada
-    public record HistoricoFidelidadeResponse(
-            List<MovimentacaoFidelidadeResponseDTO> conteudo,
-            int pagina,
-            int tamanho,
-            long totalElementos,
-            int totalPaginas,
-            boolean primeira,
-            boolean ultima
-    ) {
     }
 }
