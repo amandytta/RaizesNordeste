@@ -1,7 +1,6 @@
 package br.com.raizesnordeste.raizesnordeste.repository;
 
 import br.com.raizesnordeste.raizesnordeste.entity.Auditoria;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

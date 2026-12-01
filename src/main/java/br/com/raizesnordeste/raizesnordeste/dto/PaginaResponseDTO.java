@@ -1,5 +1,6 @@
 package br.com.raizesnordeste.raizesnordeste.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
@@ -12,23 +13,28 @@ public record PaginaResponseDTO<T>(
         List<T> conteudo,
 
         // numero da página, iniciando em zero
+        @Schema(example = "0")
         int pagina,
 
         // tamanho solicitado para a página
+        @Schema(example = "20")
         int tamanho,
 
         // quantidade total de registros encontrados
+        @Schema(example = "1")
         long totalElementos,
 
         // quantidade total de páginas
+        @Schema(example = "1")
         int totalPaginas,
 
-        // indica se esta e a primeira pagina
+        // indica se esta é a primeira página
+        @Schema(example = "true")
         boolean primeira,
 
-        // indica se esta e a ultima pagina
+        // indica se esta é a última página
+        @Schema(example = "true")
         boolean ultima
-
 ) {
 
     // converte uma página do Spring Data para o contrato da API

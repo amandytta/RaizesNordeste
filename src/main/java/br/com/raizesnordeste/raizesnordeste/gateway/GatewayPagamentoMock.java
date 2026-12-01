@@ -4,7 +4,6 @@ import br.com.raizesnordeste.raizesnordeste.dto.GatewayPagamentoResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.enums.MetodoPagamento;
 import br.com.raizesnordeste.raizesnordeste.enums.ResultadoPagamentoMock;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPagamento;
-
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;

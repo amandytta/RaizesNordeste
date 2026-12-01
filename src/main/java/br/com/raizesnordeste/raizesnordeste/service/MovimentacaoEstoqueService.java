@@ -10,10 +10,9 @@ import br.com.raizesnordeste.raizesnordeste.repository.MovimentacaoEstoqueReposi
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoUnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
 import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-
+import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.data.domain.Page;
 
 import java.util.Map;
 import java.util.NoSuchElementException;

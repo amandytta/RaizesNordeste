@@ -5,7 +5,6 @@ import br.com.raizesnordeste.raizesnordeste.entity.Auditoria;
 import br.com.raizesnordeste.raizesnordeste.entity.Usuario;
 import br.com.raizesnordeste.raizesnordeste.repository.AuditoriaRepository;
 import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;

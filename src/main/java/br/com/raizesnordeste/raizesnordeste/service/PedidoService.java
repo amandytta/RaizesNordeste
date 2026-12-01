@@ -1,10 +1,6 @@
 package br.com.raizesnordeste.raizesnordeste.service;
 
-import br.com.raizesnordeste.raizesnordeste.dto.ItemPedidoRequestDTO;
-import br.com.raizesnordeste.raizesnordeste.dto.ItemPedidoResponseDTO;
-import br.com.raizesnordeste.raizesnordeste.dto.PedidoRequestDTO;
-import br.com.raizesnordeste.raizesnordeste.dto.PedidoResponseDTO;
-import br.com.raizesnordeste.raizesnordeste.dto.PedidoStatusRequestDTO;
+import br.com.raizesnordeste.raizesnordeste.dto.*;
 import br.com.raizesnordeste.raizesnordeste.entity.*;
 import br.com.raizesnordeste.raizesnordeste.enums.CanalPedido;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPedido;
@@ -13,7 +9,6 @@ import br.com.raizesnordeste.raizesnordeste.repository.ProdutoUnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
 import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -22,12 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 

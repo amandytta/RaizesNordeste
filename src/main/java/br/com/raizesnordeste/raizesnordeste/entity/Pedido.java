@@ -2,9 +2,7 @@ package br.com.raizesnordeste.raizesnordeste.entity;
 
 import br.com.raizesnordeste.raizesnordeste.enums.CanalPedido;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPedido;
-
 import jakarta.persistence.*;
-
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 

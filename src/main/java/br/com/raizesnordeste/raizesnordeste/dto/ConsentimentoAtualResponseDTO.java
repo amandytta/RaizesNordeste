@@ -1,6 +1,7 @@
 package br.com.raizesnordeste.raizesnordeste.dto;
 
 import br.com.raizesnordeste.raizesnordeste.enums.FinalidadeConsentimento;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDateTime;
 
@@ -8,12 +9,14 @@ import java.time.LocalDateTime;
 public record ConsentimentoAtualResponseDTO(
 
         // finalidade do tratamento de dados
+        @Schema(example = "FIDELIDADE")
         FinalidadeConsentimento finalidade,
 
         // indica se existe uma decisão anterior registrada
         boolean possuiRegistro,
 
         // indica se existe consentimento válido para a versão vigente
+        @Schema(example = "true")
         boolean concedido,
 
         // versão vigente do termo definida pelo backend

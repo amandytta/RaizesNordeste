@@ -1,18 +1,31 @@
 package br.com.raizesnordeste.raizesnordeste.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
 import java.time.LocalDateTime;
 
-// contrato imutável de resposta da API, sem expor diretamente a entidade JPA
+// representa o contrato padronizado de erros da API
 public record ErroResponseDTO(
-        // data e hora do erro
+
+        // data e hora em que ocorreu o erro
+        @Schema(description = "Data e hora da ocorrência do erro")
         LocalDateTime timestamp,
-        // código HTTP da resposta
+
+        // código HTTP correspondente ao erro
+        @Schema(description = "Código HTTP da resposta")
         int status,
-        // descrição do status de erro
+
+        // descrição do status HTTP
+        @Schema(description = "Descrição do status HTTP")
         String erro,
-        // mensagem explicativa do erro
+
+        // mensagem explicativa sobre a ocorrência
+        @Schema(description = "Mensagem explicativa do erro")
         String mensagem,
-        // URI da requisição que originou o erro
+
+        // caminho da requisição que originou o erro
+        @Schema(description = "Caminho da requisição")
         String caminho
+
 ) {
 }

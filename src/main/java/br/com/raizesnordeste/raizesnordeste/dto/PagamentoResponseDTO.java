@@ -3,6 +3,7 @@ package br.com.raizesnordeste.raizesnordeste.dto;
 import br.com.raizesnordeste.raizesnordeste.enums.MetodoPagamento;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPagamento;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPedido;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -11,12 +12,15 @@ import java.time.LocalDateTime;
 public record PagamentoResponseDTO(
 
         // identificador único do pagamento
+        @Schema(example = "1")
         Long id,
 
         // identificador do pedido associado
+        @Schema(example = "1")
         Long pedidoId,
 
         // método utilizado na transação
+        @Schema(example = "PIX")
         MetodoPagamento metodo,
 
         // situação do pagamento

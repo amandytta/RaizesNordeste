@@ -1,6 +1,7 @@
 package br.com.raizesnordeste.raizesnordeste.entity;
 
 import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
 // mapeia a classe como entidade gerenciada pelo JPA

@@ -3,9 +3,7 @@ package br.com.raizesnordeste.raizesnordeste.repository;
 import br.com.raizesnordeste.raizesnordeste.entity.Pedido;
 import br.com.raizesnordeste.raizesnordeste.enums.CanalPedido;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPedido;
-
 import jakarta.persistence.LockModeType;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

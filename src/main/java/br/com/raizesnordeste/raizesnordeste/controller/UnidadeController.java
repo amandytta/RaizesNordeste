@@ -1,18 +1,26 @@
 package br.com.raizesnordeste.raizesnordeste.controller;
 
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.UnidadeRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.UnidadeResponseDTO;
-import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.service.UnidadeService;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 
 // expõe os endpoints REST de Unidade; a camada de serviço executa as regras de negócio
+// agrupa as operações na documentação interativa
+@Tag(name = "Unidades")
 @RestController
 @RequestMapping("/api/unidades")
 public class UnidadeController {
@@ -25,9 +33,20 @@ public class UnidadeController {
     }
 
     // consulta os registros com paginação e retorna HTTP 200
+    // documenta a operação, as permissões e as respostas HTTP
+    @Operation(summary = "Listar unidades", description = "Acesso: Público.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Operação realizada com sucesso", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "Requisição inválida",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = br.com.raizesnordeste.raizesnordeste.dto.ErroResponseDTO.class))),
+        @ApiResponse(responseCode = "409", description = "Conflito de regra de negócio ou restrição de dados",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = br.com.raizesnordeste.raizesnordeste.dto.ErroResponseDTO.class)))
+    })
     @GetMapping
     public ResponseEntity<PaginaResponseDTO<UnidadeResponseDTO>> listarTodas(
+            @Parameter(description = "Índice da página, iniciado em zero", example = "0")
             @RequestParam(defaultValue = "0") int pagina,
+            @Parameter(description = "Quantidade de registros por página", example = "20")
             @RequestParam(defaultValue = "20") int tamanho
     ) {
         return ResponseEntity.ok(PaginaResponseDTO.fromPage(
@@ -36,15 +55,38 @@ public class UnidadeController {
     }
 
     // mapeia a consulta por ID recebido na URL
+    // documenta a operação, as permissões e as respostas HTTP
+    @Operation(summary = "Consultar unidade", description = "Acesso: Público.")
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Operação realizada com sucesso", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "Requisição inválida",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = br.com.raizesnordeste.raizesnordeste.dto.ErroResponseDTO.class))),
+        @ApiResponse(responseCode = "404", description = "Recurso não encontrado",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = br.com.raizesnordeste.raizesnordeste.dto.ErroResponseDTO.class)))
+    })
     @GetMapping("/{id}")
     // busca pelo identificador informado; a ausência do registro é tratada como erro
     public ResponseEntity<UnidadeResponseDTO> buscarPorId(
-            @PathVariable Long id) {
+            @Parameter(description = "Identificador: id", example = "1") @PathVariable Long id) {
 
         return ResponseEntity.ok(unidadeService.buscarPorId(id));
     }
 
     // mapeia o cadastro HTTP POST; @Valid valida o corpo e o sucesso retorna HTTP 201
+    // documenta a operação, as permissões e as respostas HTTP
+    @Operation(summary = "Cadastrar unidade", description = "Acesso: ADMIN.",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Recurso criado", useReturnTypeSchema = true),
+        @ApiResponse(responseCode = "400", description = "Requisição inválida",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = br.com.raizesnordeste.raizesnordeste.dto.ErroResponseDTO.class))),
+        @ApiResponse(responseCode = "401", description = "Credenciais inválidas ou autenticação ausente",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = br.com.raizesnordeste.raizesnordeste.dto.ErroResponseDTO.class))),
+        @ApiResponse(responseCode = "403", description = "Acesso negado",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = br.com.raizesnordeste.raizesnordeste.dto.ErroResponseDTO.class))),
+        @ApiResponse(responseCode = "409", description = "Conflito de regra de negócio ou restrição de dados",
+                content = @Content(mediaType = "application/json", schema = @Schema(implementation = br.com.raizesnordeste.raizesnordeste.dto.ErroResponseDTO.class)))
+    })
     @PostMapping
     // executa o cadastro, aplicando as regras de negócio antes da persistência
     public ResponseEntity<UnidadeResponseDTO> cadastrar(

@@ -2,10 +2,9 @@ package br.com.raizesnordeste.raizesnordeste.repository;
 
 import br.com.raizesnordeste.raizesnordeste.entity.MovimentacaoEstoque;
 import br.com.raizesnordeste.raizesnordeste.enums.TipoMovimentacaoEstoque;
-
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 
 // repositório Spring Data JPA: herda operações de persistência e declara consultas derivadas dos nomes dos métodos

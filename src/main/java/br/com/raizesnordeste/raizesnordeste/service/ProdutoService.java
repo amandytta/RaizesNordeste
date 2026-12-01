@@ -7,7 +7,6 @@ import br.com.raizesnordeste.raizesnordeste.entity.Produto;
 import br.com.raizesnordeste.raizesnordeste.repository.CategoriaRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoRepository;
 import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;

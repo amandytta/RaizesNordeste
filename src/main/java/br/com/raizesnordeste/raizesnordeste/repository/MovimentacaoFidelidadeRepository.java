@@ -1,9 +1,9 @@
 package br.com.raizesnordeste.raizesnordeste.repository;
 
 import br.com.raizesnordeste.raizesnordeste.entity.MovimentacaoFidelidade;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface MovimentacaoFidelidadeRepository extends JpaRepository<MovimentacaoFidelidade, Long> {
     // verifica se o pedido já gerou crédito

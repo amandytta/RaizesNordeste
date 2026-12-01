@@ -5,7 +5,6 @@ import br.com.raizesnordeste.raizesnordeste.dto.UnidadeResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Unidade;
 import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;

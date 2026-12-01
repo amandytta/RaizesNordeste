@@ -1,10 +1,8 @@
 package br.com.raizesnordeste.raizesnordeste.entity;
 
 import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
-import br.com.raizesnordeste.raizesnordeste.enums.TipoMovimentacaoFidelidade;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 // representa a conta de pontos do cliente no banco de dados
 @Entity

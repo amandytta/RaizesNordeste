@@ -1,15 +1,21 @@
 package br.com.raizesnordeste.raizesnordeste.service;
 
-import br.com.raizesnordeste.raizesnordeste.dto.*;
+import br.com.raizesnordeste.raizesnordeste.dto.FidelidadeResponseDTO;
+import br.com.raizesnordeste.raizesnordeste.dto.MovimentacaoFidelidadeResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.*;
-import br.com.raizesnordeste.raizesnordeste.enums.*;
-import br.com.raizesnordeste.raizesnordeste.repository.*;
+import br.com.raizesnordeste.raizesnordeste.enums.FinalidadeConsentimento;
+import br.com.raizesnordeste.raizesnordeste.enums.StatusPagamento;
+import br.com.raizesnordeste.raizesnordeste.enums.TipoMovimentacaoFidelidade;
+import br.com.raizesnordeste.raizesnordeste.repository.FidelidadeRepository;
+import br.com.raizesnordeste.raizesnordeste.repository.MovimentacaoFidelidadeRepository;
+import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
 import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.*;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.RoundingMode;
 import java.util.Map;

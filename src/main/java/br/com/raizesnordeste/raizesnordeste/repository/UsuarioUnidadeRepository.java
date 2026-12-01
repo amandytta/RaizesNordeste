@@ -2,10 +2,9 @@ package br.com.raizesnordeste.raizesnordeste.repository;
 
 import br.com.raizesnordeste.raizesnordeste.entity.UsuarioUnidade;
 import br.com.raizesnordeste.raizesnordeste.entity.UsuarioUnidadeId;
-
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 

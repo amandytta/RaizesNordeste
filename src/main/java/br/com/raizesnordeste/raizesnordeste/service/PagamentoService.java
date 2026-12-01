@@ -8,25 +8,16 @@ import br.com.raizesnordeste.raizesnordeste.enums.StatusPagamento;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPedido;
 import br.com.raizesnordeste.raizesnordeste.enums.TipoMovimentacaoEstoque;
 import br.com.raizesnordeste.raizesnordeste.gateway.GatewayPagamentoMock;
-import br.com.raizesnordeste.raizesnordeste.repository.MovimentacaoEstoqueRepository;
-import br.com.raizesnordeste.raizesnordeste.repository.PagamentoRepository;
-import br.com.raizesnordeste.raizesnordeste.repository.PedidoRepository;
-import br.com.raizesnordeste.raizesnordeste.repository.ProdutoUnidadeRepository;
-import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
+import br.com.raizesnordeste.raizesnordeste.repository.*;
 import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-
 import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
-import java.util.NoSuchElementException;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
 
 

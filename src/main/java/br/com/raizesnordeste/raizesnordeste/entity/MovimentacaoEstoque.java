@@ -2,11 +2,10 @@ package br.com.raizesnordeste.raizesnordeste.entity;
 
 import br.com.raizesnordeste.raizesnordeste.enums.TipoMovimentacaoEstoque;
 import jakarta.persistence.*;
-
-import java.time.LocalDateTime;
-
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+
+import java.time.LocalDateTime;
 
 // mapeia a classe como entidade gerenciada pelo JPA
 @Entity

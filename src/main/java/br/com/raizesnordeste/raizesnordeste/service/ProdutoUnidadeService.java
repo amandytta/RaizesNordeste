@@ -3,13 +3,12 @@ package br.com.raizesnordeste.raizesnordeste.service;
 import br.com.raizesnordeste.raizesnordeste.dto.ProdutoUnidadeRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.ProdutoUnidadeResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Produto;
-import br.com.raizesnordeste.raizesnordeste.entity.Unidade;
 import br.com.raizesnordeste.raizesnordeste.entity.ProdutoUnidade;
+import br.com.raizesnordeste.raizesnordeste.entity.Unidade;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoRepository;
-import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoUnidadeRepository;
+import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;

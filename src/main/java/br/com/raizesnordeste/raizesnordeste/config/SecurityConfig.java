@@ -12,7 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
-// centraliza as configuracoes de seguranca da aplicacao
+// centraliza as configurações de segurança da aplicação
 @Configuration
 public class SecurityConfig {
 
@@ -22,7 +22,7 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
-    // configura as regras de autenticacao e autorizacao da API
+    // configura as regras de autenticação e autorização da API
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
@@ -35,7 +35,7 @@ public class SecurityConfig {
                 // desabilita o CSRF, pois a API utiliza tokens enviados pelo cabecalho Authorization
                 .csrf(csrf -> csrf.disable())
 
-                // impede a criacao de sessoes de autenticacao no servidor
+                // impede a criação de sessões de autenticação no servidor
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(
                                 SessionCreationPolicy.STATELESS
@@ -45,243 +45,252 @@ public class SecurityConfig {
                 // define as regras de acesso aos endpoints
                 .authorizeHttpRequests(auth -> auth
 
-                                // permite que usuarios não autenticados realizem login
-                                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        // permite o acesso à documentação interativa do Swagger/OpenAPI
+                        .requestMatchers(
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/v3/api-docs.yaml"
+                        ).permitAll()
 
-                                // permite o cadastro publico de novos clientes
-                                .requestMatchers(HttpMethod.POST, "/api/usuarios/cadastro").permitAll()
+                        // permite que usuarios não autenticados realizem login
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 
-                                // restringe as operações administrativas de usuários ao perfil ADMIN
-                                .requestMatchers(
-                                        "/api/usuarios",
-                                        "/api/usuarios/**"
-                                ).hasRole("ADMIN")
+                        // permite o cadastro publico de novos clientes
+                        .requestMatchers(HttpMethod.POST, "/api/usuarios/cadastro").permitAll()
 
-                                // permite consultas publicas de unidades, categorias, produtos e cardapios
-                                .requestMatchers(HttpMethod.GET,
-                                        "/api/unidades",
-                                        "/api/unidades/*",
-                                        "/api/categorias",
-                                        "/api/categorias/*",
-                                        "/api/produtos",
-                                        "/api/produtos/*",
-                                        "/api/produtos-unidades/cardapio/*"
-                                ).permitAll()
+                        // restringe as operações administrativas de usuários ao perfil ADMIN
+                        .requestMatchers(
+                                "/api/usuarios",
+                                "/api/usuarios/**"
+                        ).hasRole("ADMIN")
 
-                                // restringe as consultas administrativas de produtos por unidade ao perfil ADMIN
-                                .requestMatchers(HttpMethod.GET,
-                                        "/api/produtos-unidades",
-                                        "/api/produtos-unidades/*"
-                                ).hasRole("ADMIN")
+                        // permite consultas publicas de unidades, categorias, produtos e cardápios
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/unidades",
+                                "/api/unidades/*",
+                                "/api/categorias",
+                                "/api/categorias/*",
+                                "/api/produtos",
+                                "/api/produtos/*",
+                                "/api/produtos-unidades/cardapio/*"
+                        ).permitAll()
 
-                                // somente administradores podem cadastrar unidades, categorias, produtos e associações
-                                .requestMatchers(HttpMethod.POST,
-                                        "/api/unidades",
-                                        "/api/categorias",
-                                        "/api/produtos",
-                                        "/api/produtos-unidades"
-                                ).hasRole("ADMIN")
+                        // restringe as consultas administrativas de produtos por unidade ao perfil ADMIN
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/produtos-unidades",
+                                "/api/produtos-unidades/*"
+                        ).hasRole("ADMIN")
 
-                                // restringe o histórico global aos administradores
-                                .requestMatchers(HttpMethod.GET,
-                                        "/api/movimentacoes-estoque",
-                                        "/api/movimentacoes-estoque/tipo"
-                                ).hasRole("ADMIN")
+                        // somente administradores podem cadastrar unidades, categorias, produtos e associações
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/unidades",
+                                "/api/categorias",
+                                "/api/produtos",
+                                "/api/produtos-unidades"
+                        ).hasRole("ADMIN")
 
-                                // permite consultas específicas aos funcionários autorizados
-                                // o serviço verifica o vínculo com a unidade solicitada
-                                .requestMatchers(HttpMethod.GET,
-                                        "/api/movimentacoes-estoque/*",
-                                        "/api/movimentacoes-estoque/produto-unidade/*",
-                                        "/api/movimentacoes-estoque/unidade/*"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE")
+                        // restringe o histórico global aos administradores
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/movimentacoes-estoque",
+                                "/api/movimentacoes-estoque/tipo"
+                        ).hasRole("ADMIN")
 
-                                // permite entradas e saídas aos administradores e gerentes
-                                // o serviço verifica a autorização para a unidade correspondente
-                                .requestMatchers(HttpMethod.POST,
-                                        "/api/movimentacoes-estoque"
-                                ).hasAnyRole("ADMIN", "GERENTE")
+                        // permite consultas específicas aos funcionários autorizados
+                        // o serviço verifica o vínculo com a unidade solicitada
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/movimentacoes-estoque/*",
+                                "/api/movimentacoes-estoque/produto-unidade/*",
+                                "/api/movimentacoes-estoque/unidade/*"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE")
 
-                                // bloqueia outras operações não previstas no módulo de estoque
-                                .requestMatchers(
-                                        "/api/movimentacoes-estoque",
-                                        "/api/movimentacoes-estoque/**"
-                                ).denyAll()
+                        // permite entradas e saídas aos administradores e gerentes
+                        // o serviço verifica a autorização para a unidade correspondente
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/movimentacoes-estoque"
+                        ).hasAnyRole("ADMIN", "GERENTE")
 
-                                // permite a criação de pedidos pelos perfis reconhecidos
-                                .requestMatchers(
-                                        HttpMethod.POST,
-                                        "/api/pedidos"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
+                        // bloqueia outras operações não previstas no módulo de estoque
+                        .requestMatchers(
+                                "/api/movimentacoes-estoque",
+                                "/api/movimentacoes-estoque/**"
+                        ).denyAll()
 
-                                // restringe o histórico global aos administradores
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/pedidos"
-                                ).hasRole("ADMIN")
+                        // permite a criação de pedidos pelos perfis reconhecidos
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/pedidos"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
 
-                                // restringe o histórico pessoal aos clientes
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/pedidos/meus"
-                                ).hasRole("CLIENTE")
+                        // restringe o histórico global aos administradores
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/pedidos"
+                        ).hasRole("ADMIN")
 
-                                // permite consultas por unidade aos funcionários autorizados
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/pedidos/unidade/*"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE")
+                        // restringe o histórico pessoal aos clientes
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/pedidos/meus"
+                        ).hasRole("CLIENTE")
 
-                                // permite consultar pedidos específicos
-                                // a autorização individual será validada pelo service
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/pedidos/*"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
+                        // permite consultas por unidade aos funcionários autorizados
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/pedidos/unidade/*"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE")
 
-                                // permite o processamento de pagamentos pelos perfis autorizados
-                                .requestMatchers(
-                                        HttpMethod.POST,
-                                        "/api/pedidos/*/pagamentos"
-                                ).hasAnyRole(
-                                        "ADMIN",
-                                        "GERENTE",
-                                        "ATENDENTE",
-                                        "CLIENTE"
-                                )
+                        // permite consultar pedidos específicos
+                        // a autorização individual será validada pelo service
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/pedidos/*"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
 
-                                // permite a consulta do histórico de pagamentos de um pedido
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/pedidos/*/pagamentos"
-                                ).hasAnyRole(
-                                        "ADMIN",
-                                        "GERENTE",
-                                        "ATENDENTE",
-                                        "CLIENTE"
-                                )
+                        // permite o processamento de pagamentos pelos perfis autorizados
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/pedidos/*/pagamentos"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "GERENTE",
+                                "ATENDENTE",
+                                "CLIENTE"
+                        )
 
-                                // permite a consulta de uma tentativa específica de pagamento
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/pedidos/*/pagamentos/*"
-                                ).hasAnyRole(
-                                        "ADMIN",
-                                        "GERENTE",
-                                        "ATENDENTE",
-                                        "CLIENTE"
-                                )
+                        // permite a consulta do histórico de pagamentos de um pedido
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/pedidos/*/pagamentos"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "GERENTE",
+                                "ATENDENTE",
+                                "CLIENTE"
+                        )
 
-                                // permite a atualização operacional pelos funcionários autorizados
-                                .requestMatchers(
-                                        HttpMethod.PATCH,
-                                        "/api/pedidos/*/status"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE")
+                        // permite a consulta de uma tentativa específica de pagamento
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/pedidos/*/pagamentos/*"
+                        ).hasAnyRole(
+                                "ADMIN",
+                                "GERENTE",
+                                "ATENDENTE",
+                                "CLIENTE"
+                        )
 
-                                // permite o cancelamento de pedidos pelos perfis autorizados
-                                .requestMatchers(
-                                        HttpMethod.PATCH,
-                                        "/api/pedidos/*/cancelamento"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
+                        // permite a atualização operacional pelos funcionários autorizados
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/pedidos/*/status"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE")
 
-                                // bloqueia operações de pedidos que ainda não foram previstas
-                                .requestMatchers(
-                                        "/api/pedidos",
-                                        "/api/pedidos/**"
-                                ).denyAll()
+                        // permite o cancelamento de pedidos pelos perfis autorizados
+                        .requestMatchers(
+                                HttpMethod.PATCH,
+                                "/api/pedidos/*/cancelamento"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
 
-                                // permite que usuários autenticados registrem seus consentimentos
-                                .requestMatchers(
-                                        HttpMethod.POST,
-                                        "/api/consentimentos"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
+                        // bloqueia operações de pedidos que ainda não foram previstas
+                        .requestMatchers(
+                                "/api/pedidos",
+                                "/api/pedidos/**"
+                        ).denyAll()
 
-                                // permite a consulta do próprio histórico de consentimentos
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/consentimentos/meus"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
+                        // permite que usuários autenticados registrem seus consentimentos
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/consentimentos"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
 
-                                // permite a consulta da situação atual dos próprios consentimentos
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/consentimentos/meus/atuais"
-                                ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
+                        // permite a consulta do próprio histórico de consentimentos
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/consentimentos/meus"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
 
-                                // bloqueia operações de consentimento não autorizadas
-                                .requestMatchers(
-                                        "/api/consentimentos",
-                                        "/api/consentimentos/**"
-                                ).denyAll()
+                        // permite a consulta da situação atual dos próprios consentimentos
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/consentimentos/meus/atuais"
+                        ).hasAnyRole("ADMIN", "GERENTE", "ATENDENTE", "CLIENTE")
 
-                                // restringe a consulta de auditoria aos administradores
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/auditorias",
-                                        "/api/auditorias/*"
-                                ).hasRole("ADMIN")
+                        // bloqueia operações de consentimento não autorizadas
+                        .requestMatchers(
+                                "/api/consentimentos",
+                                "/api/consentimentos/**"
+                        ).denyAll()
 
-                                // bloqueia operações de auditoria não autorizadas
-                                .requestMatchers(
-                                        "/api/auditorias",
-                                        "/api/auditorias/**"
-                                ).denyAll()
+                        // restringe a consulta de auditoria aos administradores
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/auditorias",
+                                "/api/auditorias/*"
+                        ).hasRole("ADMIN")
 
-                                // permite que clientes consultem seu próprio saldo de fidelidade
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/fidelidade/meu-saldo"
-                                ).hasRole("CLIENTE")
+                        // bloqueia operações de auditoria não autorizadas
+                        .requestMatchers(
+                                "/api/auditorias",
+                                "/api/auditorias/**"
+                        ).denyAll()
 
-                                // permite que clientes consultem seu próprio histórico de pontos
-                                .requestMatchers(
-                                        HttpMethod.GET,
-                                        "/api/fidelidade/meu-historico"
-                                ).hasRole("CLIENTE")
+                        // permite que clientes consultem seu próprio saldo de fidelidade
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/fidelidade/meu-saldo"
+                        ).hasRole("CLIENTE")
 
-                                // permite que clientes realizem resgates de pontos
-                                .requestMatchers(
-                                        HttpMethod.POST,
-                                        "/api/fidelidade/resgates"
-                                ).hasRole("CLIENTE")
+                        // permite que clientes consultem seu próprio histórico de pontos
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/fidelidade/meu-historico"
+                        ).hasRole("CLIENTE")
 
-                                // bloqueia operações de fidelidade não autorizadas explicitamente
-                                .requestMatchers(
-                                        "/api/fidelidade",
-                                        "/api/fidelidade/**"
-                                ).denyAll()
+                        // permite que clientes realizem resgates de pontos
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/fidelidade/resgates"
+                        ).hasRole("CLIENTE")
 
-                                // exige autenticação para as demais requisicoes
-                                .anyRequest().authenticated()
+                        // bloqueia operações de fidelidade não autorizadas explicitamente
+                        .requestMatchers(
+                                "/api/fidelidade",
+                                "/api/fidelidade/**"
+                        ).denyAll()
+
+                        // exige autenticação para as demais requisições
+                        .anyRequest().authenticated()
                 )
 
                 // desabilita explicitamente a autenticação HTTP Basic
                 .httpBasic(basic -> basic.disable())
 
-                // desabilita a autenticação por formulario
+                // desabilita a autenticação por formulário
                 .formLogin(form -> form.disable())
 
 
-                // configura o tratamento padronizado das excecoes de seguranca
+                // configura o tratamento padronizado das exceções de segurança
                 .exceptionHandling(exception -> exception
 
-                        // trata requisicoes sem autenticacao valida
+                        // trata requisições sem autenticação valida
                         .authenticationEntryPoint(jwtAuthenticationEntryPoint)
 
-                        // trata requisicoes sem permissao suficiente
+                        // trata requisições sem permissão suficiente
                         .accessDeniedHandler(jwtAccessDeniedHandler)
                 )
 
-                // habilita a autenticacao por tokens JWT
+                // habilita a autenticação por tokens JWT
                 .oauth2ResourceServer(oauth2 -> oauth2
 
-                        // trata falhas na autenticacao dos tokens JWT
+                        // trata falhas na autenticação dos tokens JWT
                         .authenticationEntryPoint(jwtAuthenticationEntryPoint)
 
                         // trata acessos negados aos recursos protegidos
                         .accessDeniedHandler(jwtAccessDeniedHandler)
 
-                        // configura a autenticacao e a conversao dos perfis
+                        // configura a autenticação e a conversão dos perfis
                         .jwt(jwt -> jwt
                                 .jwtAuthenticationConverter(
                                         jwtAuthenticationConverter
@@ -290,16 +299,16 @@ public class SecurityConfig {
                 );
 
 
-        // constroi e retorna a cadeia de filtros de seguranca
+        // constrói e retorna a cadeia de filtros de segurança
         return http.build();
     }
 
-    // disponibiliza o gerenciador de autenticacao do Spring Security
+    // disponibiliza o gerenciador de autenticação do Spring Security
     @Bean
     public AuthenticationManager authenticationManager(
             AuthenticationConfiguration configuration) throws Exception {
 
-        // recupera o gerenciador de autenticacao configurado pelo Spring
+        // recupera o gerenciador de autenticação configurado pelo Spring
         return configuration.getAuthenticationManager();
     }
 }

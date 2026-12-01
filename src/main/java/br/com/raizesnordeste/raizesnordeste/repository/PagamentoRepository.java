@@ -2,10 +2,9 @@ package br.com.raizesnordeste.raizesnordeste.repository;
 
 import br.com.raizesnordeste.raizesnordeste.entity.Pagamento;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPagamento;
-
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;

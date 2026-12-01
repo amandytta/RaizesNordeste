@@ -1,32 +1,26 @@
 package br.com.raizesnordeste.raizesnordeste.service;
 
-import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
-import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
-import br.com.raizesnordeste.raizesnordeste.repository.PerfilRepository;
+import br.com.raizesnordeste.raizesnordeste.dto.FuncionarioCadastroRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.UsuarioCadastroRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.UsuarioResponseDTO;
-import br.com.raizesnordeste.raizesnordeste.dto.FuncionarioCadastroRequestDTO;
-import br.com.raizesnordeste.raizesnordeste.entity.Usuario;
 import br.com.raizesnordeste.raizesnordeste.entity.Perfil;
+import br.com.raizesnordeste.raizesnordeste.entity.Usuario;
 import br.com.raizesnordeste.raizesnordeste.exception.DadosInvalidosException;
-
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.stereotype.Service;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.access.AccessDeniedException;
+import br.com.raizesnordeste.raizesnordeste.repository.PerfilRepository;
+import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
-
-import java.util.Locale;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.*;
 import java.util.stream.Collectors;
-import java.util.Map;
-import java.util.NoSuchElementException;
 
 
 // centraliza as regras de negócio relacionadas aos usuarios
