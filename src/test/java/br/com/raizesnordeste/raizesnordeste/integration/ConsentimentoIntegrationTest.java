@@ -111,8 +111,8 @@ class ConsentimentoIntegrationTest {
         registrar(t,"MARKETING","1.0",false).andExpect(status().isCreated());
         atuais(t).andExpect(status().isOk()).andExpect(jsonPath("$[?(@.finalidade == 'MARKETING')].concedido").value(org.hamcrest.Matchers.contains(false)));
         registrar(t,"MARKETING","1.0",true).andExpect(status().isCreated());
-        historico(t).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3))
-                .andExpect(jsonPath("$[0].concedido").value(true)).andExpect(jsonPath("$[1].concedido").value(false));
+        historico(t).andExpect(status().isOk()).andExpect(jsonPath("$.conteudo.length()").value(3))
+                .andExpect(jsonPath("$.conteudo[0].concedido").value(true)).andExpect(jsonPath("$.conteudo[1].concedido").value(false));
         assertEquals(3, contar(id));
     }
 
@@ -129,7 +129,7 @@ class ConsentimentoIntegrationTest {
         registrar(t,"MARKETING","1.0",true).andExpect(status().isCreated());
         registrar(t,"FIDELIDADE","1.0",false).andExpect(status().isCreated());
         mockMvc.perform(get(BASE+"/meus").param("finalidade","MARKETING").header("Authorization","Bearer "+t))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].finalidade").value("MARKETING"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.conteudo.length()").value(1)).andExpect(jsonPath("$.conteudo[0].finalidade").value("MARKETING"));
     }
 
     // verifica que cada finalidade possui decisão independente
@@ -194,7 +194,7 @@ class ConsentimentoIntegrationTest {
     @Test void deveIsolarUsuarios() throws Exception {
         Long a = criarCliente(), b = criarCliente(); String ta = token(a), tb = token(b);
         registrar(ta,"MARKETING","1.0",true).andExpect(status().isCreated());
-        historico(tb).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        historico(tb).andExpect(status().isOk()).andExpect(jsonPath("$.conteudo.length()").value(0));
         assertEquals(0, contar(b));
     }
 
@@ -227,6 +227,34 @@ class ConsentimentoIntegrationTest {
         } finally {
             executor.shutdownNow();
             assertTrue(executor.awaitTermination(30,TimeUnit.SECONDS));
+        }
+    }
+
+    // valida metadados, ordenação, filtro, página vazia e limites de paginação
+    @Test void devePaginarHistorico() throws Exception {
+        String t = token(criarCliente());
+        registrar(t,"MARKETING","1.0",true).andExpect(status().isCreated());
+        registrar(t,"MARKETING","1.0",false).andExpect(status().isCreated());
+        registrar(t,"FIDELIDADE","1.0",true).andExpect(status().isCreated());
+        for (int pagina = 0; pagina < 3; pagina++) {
+            mockMvc.perform(get(BASE+"/meus").header("Authorization","Bearer "+t)
+                            .param("finalidade","MARKETING").param("pagina",String.valueOf(pagina)).param("tamanho","1"))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control","no-store"))
+                    .andExpect(jsonPath("$.pagina").value(pagina))
+                    .andExpect(jsonPath("$.tamanho").value(1))
+                    .andExpect(jsonPath("$.totalElementos").value(2))
+                    .andExpect(jsonPath("$.totalPaginas").value(2))
+                    .andExpect(jsonPath("$.conteudo.length()").value(pagina < 2 ? 1 : 0));
+        }
+        mockMvc.perform(get(BASE+"/meus").header("Authorization","Bearer "+t)
+                        .param("finalidade","MARKETING").param("tamanho","1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.conteudo[0].concedido").value(false));
+        historico(t).andExpect(status().isOk()).andExpect(jsonPath("$.tamanho").value(20))
+                .andExpect(jsonPath("$.totalElementos").value(3));
+        for (String[] filtro : List.of(new String[]{"pagina","-1"}, new String[]{"tamanho","0"}, new String[]{"tamanho","101"})) {
+            mockMvc.perform(get(BASE+"/meus").header("Authorization","Bearer "+t).param(filtro[0],filtro[1]))
+                    .andExpect(status().isBadRequest());
         }
     }
 

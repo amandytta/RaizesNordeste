@@ -4,6 +4,8 @@ import br.com.raizesnordeste.raizesnordeste.entity.Pagamento;
 import br.com.raizesnordeste.raizesnordeste.enums.StatusPagamento;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +18,11 @@ public interface PagamentoRepository
     // ordena as tentativas da mais recente para a mais antiga
     List<Pagamento> findByPedidoIdOrderByDataCriacaoDescIdDesc(
             Long pedidoId
+    );
+
+    // consulta uma página do histórico com ordenação determinística
+    Page<Pagamento> findByPedidoIdOrderByDataCriacaoDescIdDesc(
+            Long pedidoId, Pageable pageable
     );
 
     // recupera um pagamento pelo código único da transação

@@ -10,16 +10,22 @@ import br.com.raizesnordeste.raizesnordeste.entity.UsuarioUnidadeId;
 import br.com.raizesnordeste.raizesnordeste.repository.UnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioUnidadeRepository;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.test.util.ReflectionTestUtils;
+
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -555,12 +561,13 @@ class UsuarioUnidadeServiceTest {
         when(usuarioRepository.existsById(1L))
                 .thenReturn(true);
 
-        when(usuarioUnidadeRepository.findByUsuarioId(1L))
-                .thenReturn(List.of(vinculoAtivo, vinculoInativo));
+        var pageable = PageRequest.of(0, 20, Sort.by("unidade.id"));
+        when(usuarioUnidadeRepository.findByUsuarioId(1L, pageable))
+                .thenReturn(new PageImpl<>(List.of(vinculoAtivo, vinculoInativo), pageable, 2));
 
         // executa a consulta
         List<UsuarioUnidadeResponseDTO> resposta =
-                usuarioUnidadeService.listarPorUsuario(1L);
+                usuarioUnidadeService.listarPorUsuario(1L, 0, 20).getContent();
 
         // verifica os dois vínculos e suas respectivas situações
         assertEquals(2, resposta.size());
@@ -571,6 +578,6 @@ class UsuarioUnidadeServiceTest {
         assertEquals(2L, resposta.get(1).unidadeId());
         assertFalse(resposta.get(1).ativo());
 
-        verify(usuarioUnidadeRepository).findByUsuarioId(1L);
+        verify(usuarioUnidadeRepository).findByUsuarioId(1L, pageable);
     }
 }

@@ -3,6 +3,7 @@ package br.com.raizesnordeste.raizesnordeste.controller;
 import br.com.raizesnordeste.raizesnordeste.dto.PagamentoRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.PagamentoResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.service.PagamentoService;
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 
 import jakarta.validation.Valid;
 
@@ -10,9 +11,10 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Page;
 
 import java.net.URI;
-import java.util.List;
+
 
 // disponibiliza os endpoints relacionados aos pagamentos dos pedidos
 @RestController
@@ -64,22 +66,26 @@ public class PagamentoController {
 
     // consulta o histórico de pagamentos de um pedido
     @GetMapping
-    public ResponseEntity<List<PagamentoResponseDTO>> listarPorPedido(
+    public ResponseEntity<PaginaResponseDTO<PagamentoResponseDTO>> listarPorPedido(
             @PathVariable Long pedidoId,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication
     ) {
 
         // recupera as tentativas de pagamento autorizadas
-        List<PagamentoResponseDTO> pagamentos =
+        Page<PagamentoResponseDTO> pagamentos =
                 pagamentoService.listarPorPedido(
                         pedidoId,
-                        authentication.getName()
+                        authentication.getName(),
+                        pagina,
+                        tamanho
                 );
 
         // retorna HTTP 200 sem permitir armazenamento em cache
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(pagamentos);
+                .body(PaginaResponseDTO.fromPage(pagamentos));
     }
 
     // consulta uma tentativa específica de pagamento

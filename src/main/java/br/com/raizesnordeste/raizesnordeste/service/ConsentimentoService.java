@@ -8,6 +8,10 @@ import br.com.raizesnordeste.raizesnordeste.entity.Usuario;
 import br.com.raizesnordeste.raizesnordeste.enums.FinalidadeConsentimento;
 import br.com.raizesnordeste.raizesnordeste.repository.ConsentimentoRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -181,37 +185,31 @@ public class ConsentimentoService {
 
     // consulta o histórico de consentimentos do usuário autenticado
     @Transactional(readOnly = true)
-    public List<ConsentimentoResponseDTO> listarMeusConsentimentos(
+    public Page<ConsentimentoResponseDTO> listarMeusConsentimentos(
             FinalidadeConsentimento finalidade,
+            int pagina,
+            int tamanho,
             String emailUsuario
     ) {
-
-        // recupera o usuário responsável pela consulta
+        // restringe a consulta ao usuário autenticado e ativo
         Usuario usuario = buscarUsuarioAtivo(emailUsuario);
 
-        // permite filtrar o histórico por finalidade
-        List<Consentimento> consentimentos;
+        // valida os limites e realiza a paginação diretamente no banco
+        Pageable pageable = PaginacaoUtils.criar(pagina, tamanho);
+        Page<Consentimento> consentimentos;
 
+        // preserva o filtro opcional e a ordenação por data e ID decrescentes
         if (finalidade == null) {
-
             consentimentos = consentimentoRepository
-                    .findByUsuarioIdOrderByDataRegistroDescIdDesc(
-                            usuario.getId()
-                    );
-
+                    .findByUsuarioIdOrderByDataRegistroDescIdDesc(usuario.getId(), pageable);
         } else {
-
             consentimentos = consentimentoRepository
                     .findByUsuarioIdAndFinalidadeOrderByDataRegistroDescIdDesc(
-                            usuario.getId(),
-                            finalidade
-                    );
+                            usuario.getId(), finalidade, pageable);
         }
 
-        // converte os registros para os DTOs de resposta
-        return consentimentos.stream()
-                .map(this::converterParaResponseDTO)
-                .toList();
+        // converte os registros sem perder os metadados da página
+        return consentimentos.map(this::converterParaResponseDTO);
     }
 
     // consulta a situação atual de todas as finalidades

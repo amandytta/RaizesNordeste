@@ -11,14 +11,19 @@ import br.com.raizesnordeste.raizesnordeste.entity.ProdutoUnidade;
 import br.com.raizesnordeste.raizesnordeste.entity.Unidade;
 import br.com.raizesnordeste.raizesnordeste.entity.Usuario;
 import br.com.raizesnordeste.raizesnordeste.enums.TipoMovimentacaoEstoque;
+import br.com.raizesnordeste.raizesnordeste.exception.DadosInvalidosException;
 
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.Test;
+
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.ArgumentCaptor;
+
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import java.util.Optional;
 import java.util.List;
@@ -26,6 +31,7 @@ import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
+
 
 // habilita a integração entre o JUnit 5 e o Mockito
 @ExtendWith(MockitoExtension.class)
@@ -55,6 +61,7 @@ class MovimentacaoEstoqueServiceTest {
     @InjectMocks
     private MovimentacaoEstoqueService movimentacaoEstoqueService;
 
+    // teste 1
     @Test
     void deveRegistrarEntradaDeEstoqueComSucesso() {
 
@@ -155,6 +162,7 @@ class MovimentacaoEstoqueServiceTest {
         assertEquals(50, movimentacaoSalva.getEstoquePosterior());
     }
 
+    // teste 2
     @Test
     void deveRegistrarSaidaDeEstoqueComSucesso() {
 
@@ -257,6 +265,7 @@ class MovimentacaoEstoqueServiceTest {
         assertEquals(55, movimentacaoSalva.getEstoquePosterior());
     }
 
+    // teste 3
     @Test
     void devePermitirSaidaDeTodoEstoqueDisponivel() {
 
@@ -349,6 +358,7 @@ class MovimentacaoEstoqueServiceTest {
         assertEquals(0, captor.getValue().getEstoquePosterior());
     }
 
+    // teste 4
     @Test
     void deveListarTodasAsMovimentacoes() {
 
@@ -399,12 +409,12 @@ class MovimentacaoEstoqueServiceTest {
 
         // simula o retorno do histórico em ordem decrescente
         when(movimentacaoEstoqueRepository
-                .findAllByOrderByDataMovimentacaoDesc())
-                .thenReturn(List.of(saida, entrada));
+                .findAllByOrderByDataMovimentacaoDescIdDesc(PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(List.of(saida, entrada), PageRequest.of(0, 20), 2));
 
         // executa a consulta de todas as movimentações
         List<MovimentacaoEstoqueResponseDTO> resposta =
-                movimentacaoEstoqueService.listarTodas("admin@raizes.local");
+                movimentacaoEstoqueService.listarTodas("admin@raizes.local", 0, 20).getContent();
 
         // confirma que as duas movimentações foram retornadas
         assertEquals(2, resposta.size());
@@ -431,9 +441,10 @@ class MovimentacaoEstoqueServiceTest {
 
         // verifica se o método correto do repositório foi utilizado
         verify(movimentacaoEstoqueRepository)
-                .findAllByOrderByDataMovimentacaoDesc();
+                .findAllByOrderByDataMovimentacaoDescIdDesc(PageRequest.of(0, 20));
     }
 
+    // teste 5
     @Test
     void deveBuscarMovimentacaoPorIdComSucesso() {
 
@@ -517,6 +528,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(produtoUnidadeRepository, usuarioRepository);
     }
 
+    // teste 6
     @Test
     void deveListarMovimentacoesPorProdutoUnidade() {
 
@@ -571,12 +583,12 @@ class MovimentacaoEstoqueServiceTest {
 
         // simula a consulta das movimentações da associação
         when(movimentacaoEstoqueRepository
-                .findByProdutoUnidadeIdOrderByDataMovimentacaoDesc(1L))
-                .thenReturn(List.of(saida, entrada));
+                .findByProdutoUnidadeIdOrderByDataMovimentacaoDescIdDesc(1L, PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(List.of(saida, entrada), PageRequest.of(0, 20), 2));
 
         // executa a consulta filtrada
         List<MovimentacaoEstoqueResponseDTO> resposta =
-                movimentacaoEstoqueService.listarPorProdutoUnidade(1L, "admin@raizes.local");
+                movimentacaoEstoqueService.listarPorProdutoUnidade(1L, "admin@raizes.local", 0, 20).getContent();
 
         // verifica a quantidade de movimentações retornadas
         assertEquals(2, resposta.size());
@@ -606,7 +618,7 @@ class MovimentacaoEstoqueServiceTest {
 
         // confirma que o método correto de consulta foi utilizado
         verify(movimentacaoEstoqueRepository)
-                .findByProdutoUnidadeIdOrderByDataMovimentacaoDesc(1L);
+                .findByProdutoUnidadeIdOrderByDataMovimentacaoDescIdDesc(1L, PageRequest.of(0, 20));
 
         // garante que a consulta não realizou gravações
         verify(produtoUnidadeRepository, never())
@@ -619,6 +631,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(usuarioRepository);
     }
 
+    // teste 7
     @Test
     void deveListarMovimentacoesPorUnidade() {
 
@@ -681,12 +694,12 @@ class MovimentacaoEstoqueServiceTest {
 
         // simula a consulta das movimentações da unidade
         when(movimentacaoEstoqueRepository
-                .findByProdutoUnidadeUnidadeIdOrderByDataMovimentacaoDesc(1L))
-                .thenReturn(List.of(movimentacao2, movimentacao1));
+                .findByProdutoUnidadeUnidadeIdOrderByDataMovimentacaoDescIdDesc(1L, PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(List.of(movimentacao2, movimentacao1), PageRequest.of(0, 20), 2));
 
         // executa a consulta filtrada pela unidade
         List<MovimentacaoEstoqueResponseDTO> resposta =
-                movimentacaoEstoqueService.listarPorUnidade(1L, "admin@raizes.local");
+                movimentacaoEstoqueService.listarPorUnidade(1L, "admin@raizes.local", 0, 20).getContent();
 
         // confirma a quantidade de movimentações retornadas
         assertEquals(2, resposta.size());
@@ -711,7 +724,7 @@ class MovimentacaoEstoqueServiceTest {
 
         // confirma que o método correto do repositório foi utilizado
         verify(movimentacaoEstoqueRepository)
-                .findByProdutoUnidadeUnidadeIdOrderByDataMovimentacaoDesc(1L);
+                .findByProdutoUnidadeUnidadeIdOrderByDataMovimentacaoDescIdDesc(1L, PageRequest.of(0, 20));
 
         // garante que a consulta não realizou gravações
         verify(movimentacaoEstoqueRepository, never())
@@ -721,6 +734,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(produtoUnidadeRepository, usuarioRepository);
     }
 
+    // teste 8
     @Test
     void deveListarMovimentacoesPorTipo() {
 
@@ -771,16 +785,14 @@ class MovimentacaoEstoqueServiceTest {
 
         // simula a consulta das movimentações do tipo ENTRADA
         when(movimentacaoEstoqueRepository
-                .findByTipoOrderByDataMovimentacaoDesc(
-                        TipoMovimentacaoEstoque.ENTRADA))
-                .thenReturn(List.of(entrada2, entrada1));
+                .findByTipoOrderByDataMovimentacaoDescIdDesc(TipoMovimentacaoEstoque.ENTRADA, PageRequest.of(0, 20)))
+                .thenReturn(new PageImpl<>(List.of(entrada2, entrada1), PageRequest.of(0, 20), 2));
 
         // executa a consulta filtrada pelo tipo de movimentação
         List<MovimentacaoEstoqueResponseDTO> resposta =
                 movimentacaoEstoqueService.listarPorTipo(
                         TipoMovimentacaoEstoque.ENTRADA,
-                        "admin@raizes.local"
-                );
+                        "admin@raizes.local", 0, 20).getContent();
 
         // confirma a quantidade de movimentações retornadas
         assertEquals(2, resposta.size());
@@ -806,9 +818,7 @@ class MovimentacaoEstoqueServiceTest {
 
         // confirma que o repositório recebeu o tipo correto
         verify(movimentacaoEstoqueRepository)
-                .findByTipoOrderByDataMovimentacaoDesc(
-                        TipoMovimentacaoEstoque.ENTRADA
-                );
+                .findByTipoOrderByDataMovimentacaoDescIdDesc(TipoMovimentacaoEstoque.ENTRADA, PageRequest.of(0, 20));
 
         // garante que a consulta não realizou gravações
         verify(movimentacaoEstoqueRepository, never())
@@ -818,6 +828,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(produtoUnidadeRepository, usuarioRepository);
     }
 
+    // teste 9
     @Test
     void deveRejeitarSaidaComEstoqueInsuficiente() {
 
@@ -895,6 +906,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 10
     @Test
     void deveRejeitarMovimentacaoComQuantidadeZero() {
 
@@ -942,6 +954,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 11
     @Test
     void deveRejeitarMovimentacaoComQuantidadeNegativa() {
 
@@ -989,6 +1002,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 12
     @Test
     void deveRejeitarMovimentacaoComQuantidadeNula() {
 
@@ -1036,6 +1050,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 13
     @Test
     void deveRejeitarMovimentacaoComUsuarioInexistente() {
 
@@ -1081,6 +1096,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 14
     @Test
     void deveRejeitarMovimentacaoComProdutoUnidadeInexistente() {
 
@@ -1141,6 +1157,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 15
     @Test
     void deveRejeitarMovimentacaoEmUnidadeInativa() {
 
@@ -1218,6 +1235,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 16
     @Test
     void deveRejeitarMovimentacaoDoTipoAjuste() {
 
@@ -1265,6 +1283,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 17
     @Test
     void deveRejeitarMovimentacaoQueExcedeLimiteMaximoDeEstoque() {
 
@@ -1345,6 +1364,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 
+    // teste 18
     @Test
     void deveLancarExcecaoAoBuscarMovimentacaoInexistente() {
 
@@ -1385,6 +1405,7 @@ class MovimentacaoEstoqueServiceTest {
         verifyNoInteractions(produtoUnidadeRepository, usuarioRepository);
     }
 
+    // teste 19
     @Test
     void deveLancarExcecaoAoFiltrarPorProdutoUnidadeInexistente() {
 
@@ -1400,8 +1421,7 @@ class MovimentacaoEstoqueServiceTest {
                 NoSuchElementException.class,
                 () -> movimentacaoEstoqueService.listarPorProdutoUnidade(
                         produtoUnidadeId,
-                        "admin@raizes.local"
-                )
+                        "admin@raizes.local", 0, 20)
         );
 
         // confirma a mensagem de erro esperada
@@ -1426,5 +1446,13 @@ class MovimentacaoEstoqueServiceTest {
 
         // garante que nenhuma consulta de usuário foi realizada
         verifyNoInteractions(usuarioRepository);
+    }
+
+    // teste 20: impede consultas com tamanho de página acima do limite permitido
+    @Test
+    void deveRejeitarPaginacaoDeEstoqueInvalida() {
+        assertThrows(DadosInvalidosException.class,
+                () -> movimentacaoEstoqueService.listarTodas("admin@raizes.local", 0, 101));
+        verifyNoInteractions(movimentacaoEstoqueRepository);
     }
 }

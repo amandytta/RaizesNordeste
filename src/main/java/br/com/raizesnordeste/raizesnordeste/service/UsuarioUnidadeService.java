@@ -1,5 +1,6 @@
 package br.com.raizesnordeste.raizesnordeste.service;
 
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 import br.com.raizesnordeste.raizesnordeste.dto.UsuarioUnidadeRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.UsuarioUnidadeResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.entity.Perfil;
@@ -16,12 +17,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 
-import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 
 // responsável pelo gerenciamento dos vínculos entre funcionários e unidades
 @Service
@@ -54,7 +57,10 @@ public class UsuarioUnidadeService {
 
     // lista todos os vínculos de um determinado usuário
     @Transactional(readOnly = true)
-    public List<UsuarioUnidadeResponseDTO> listarPorUsuario(Long usuarioId) {
+    public Page<UsuarioUnidadeResponseDTO> listarPorUsuario(Long usuarioId, int pagina, int tamanho) {
+
+        // valida a paginação antes de consultar os vínculos
+        var pageable = PaginacaoUtils.criar(pagina, tamanho, Sort.by("unidade.id"));
 
         // verifica se o usuário informado existe
         if (!usuarioRepository.existsById(usuarioId)) {
@@ -62,10 +68,8 @@ public class UsuarioUnidadeService {
         }
 
         // consulta os vínculos ativos e inativos do usuário
-        return usuarioUnidadeRepository.findByUsuarioId(usuarioId)
-                .stream()
-                .map(this::converterParaResponseDTO)
-                .toList();
+        return usuarioUnidadeRepository.findByUsuarioId(usuarioId, pageable)
+                .map(this::converterParaResponseDTO);
     }
 
     // estabelece ou reativa o vínculo de um funcionário com uma unidade

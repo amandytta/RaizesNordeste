@@ -11,18 +11,21 @@ import br.com.raizesnordeste.raizesnordeste.exception.DadosInvalidosException;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
+
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.Test;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.ArgumentCaptor;
-
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 import java.util.Set;
@@ -939,12 +942,13 @@ class UsuarioServiceTest {
         gerente.setPerfis(Set.of(perfilGerente));
 
         // simula os usuários existentes no banco de dados
-        when(usuarioRepository.findAll())
-                .thenReturn(List.of(cliente, gerente));
+        var pageable = PageRequest.of(0, 20, Sort.by("id"));
+        when(usuarioRepository.findAll(pageable))
+                .thenReturn(new PageImpl<>(List.of(cliente, gerente), pageable, 2));
 
         // executa a listagem
         List<UsuarioResponseDTO> resposta =
-                usuarioService.listarTodos();
+                usuarioService.listarTodos(0, 20).getContent();
 
         // verifica a quantidade de usuários retornados
         assertEquals(2, resposta.size());
@@ -957,7 +961,7 @@ class UsuarioServiceTest {
         assertEquals(Set.of("GERENTE"), resposta.get(1).perfis());
 
         // confirma a consulta ao repository
-        verify(usuarioRepository).findAll();
+        verify(usuarioRepository).findAll(pageable);
     }
 
     // verifica se um usuário existente pode ser consultado pelo ID

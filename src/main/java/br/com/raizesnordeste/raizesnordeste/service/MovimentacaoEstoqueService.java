@@ -9,13 +9,15 @@ import br.com.raizesnordeste.raizesnordeste.enums.TipoMovimentacaoEstoque;
 import br.com.raizesnordeste.raizesnordeste.repository.MovimentacaoEstoqueRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoUnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
 
-import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
+
 
 @Service
 public class MovimentacaoEstoqueService {
@@ -47,16 +49,14 @@ public class MovimentacaoEstoqueService {
 
     // lista o histórico global, exclusivamente para administradores
     @Transactional(readOnly = true)
-    public List<MovimentacaoEstoqueResponseDTO> listarTodas(
-            String emailUsuario) {
+    public Page<MovimentacaoEstoqueResponseDTO> listarTodas(
+            String emailUsuario, int pagina, int tamanho) {
 
         permissaoUnidadeService.validarAcessoAdministrativo(emailUsuario);
 
         return movimentacaoEstoqueRepository
-                .findAllByOrderByDataMovimentacaoDesc()
-                .stream()
-                .map(MovimentacaoEstoqueResponseDTO::fromEntity)
-                .toList();
+                .findAllByOrderByDataMovimentacaoDescIdDesc(PaginacaoUtils.criar(pagina, tamanho))
+                .map(MovimentacaoEstoqueResponseDTO::fromEntity);
     }
 
     // busca uma movimentação individual respeitando o acesso à unidade
@@ -85,9 +85,9 @@ public class MovimentacaoEstoqueService {
 
     // lista o histórico de um produto em uma unidade específica
     @Transactional(readOnly = true)
-    public List<MovimentacaoEstoqueResponseDTO> listarPorProdutoUnidade(
+    public Page<MovimentacaoEstoqueResponseDTO> listarPorProdutoUnidade(
             Long produtoUnidadeId,
-            String emailUsuario) {
+            String emailUsuario, int pagina, int tamanho) {
 
         // recupera a associação para identificar sua unidade
         ProdutoUnidade produtoUnidade =
@@ -104,44 +104,38 @@ public class MovimentacaoEstoqueService {
         );
 
         return movimentacaoEstoqueRepository
-                .findByProdutoUnidadeIdOrderByDataMovimentacaoDesc(
-                        produtoUnidadeId
+                .findByProdutoUnidadeIdOrderByDataMovimentacaoDescIdDesc(
+                        produtoUnidadeId, PaginacaoUtils.criar(pagina, tamanho)
                 )
-                .stream()
-                .map(MovimentacaoEstoqueResponseDTO::fromEntity)
-                .toList();
+                .map(MovimentacaoEstoqueResponseDTO::fromEntity);
     }
 
     // lista as movimentações de uma unidade autorizada
     @Transactional(readOnly = true)
-    public List<MovimentacaoEstoqueResponseDTO> listarPorUnidade(
+    public Page<MovimentacaoEstoqueResponseDTO> listarPorUnidade(
             Long unidadeId,
-            String emailUsuario) {
+            String emailUsuario, int pagina, int tamanho) {
 
         permissaoUnidadeService.validarAcesso(emailUsuario, unidadeId);
 
         return movimentacaoEstoqueRepository
-                .findByProdutoUnidadeUnidadeIdOrderByDataMovimentacaoDesc(
-                        unidadeId
+                .findByProdutoUnidadeUnidadeIdOrderByDataMovimentacaoDescIdDesc(
+                        unidadeId, PaginacaoUtils.criar(pagina, tamanho)
                 )
-                .stream()
-                .map(MovimentacaoEstoqueResponseDTO::fromEntity)
-                .toList();
+                .map(MovimentacaoEstoqueResponseDTO::fromEntity);
     }
 
     // o filtro global por tipo é exclusivo de administradores
     @Transactional(readOnly = true)
-    public List<MovimentacaoEstoqueResponseDTO> listarPorTipo(
+    public Page<MovimentacaoEstoqueResponseDTO> listarPorTipo(
             TipoMovimentacaoEstoque tipo,
-            String emailUsuario) {
+            String emailUsuario, int pagina, int tamanho) {
 
         permissaoUnidadeService.validarAcessoAdministrativo(emailUsuario);
 
         return movimentacaoEstoqueRepository
-                .findByTipoOrderByDataMovimentacaoDesc(tipo)
-                .stream()
-                .map(MovimentacaoEstoqueResponseDTO::fromEntity)
-                .toList();
+                .findByTipoOrderByDataMovimentacaoDescIdDesc(tipo, PaginacaoUtils.criar(pagina, tamanho))
+                .map(MovimentacaoEstoqueResponseDTO::fromEntity);
     }
 
     // registra a movimentação e atualiza o estoque na mesma transação

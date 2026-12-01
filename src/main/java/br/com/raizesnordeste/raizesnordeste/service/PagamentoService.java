@@ -13,7 +13,9 @@ import br.com.raizesnordeste.raizesnordeste.repository.PagamentoRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.PedidoRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.ProdutoUnidadeRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 
+import org.springframework.data.domain.Page;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +28,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 
 // concentra as regras de negócio relacionadas aos pagamentos
 @Service
@@ -302,9 +305,11 @@ public class PagamentoService {
 
     // consulta o histórico de pagamentos de um pedido autorizado
     @Transactional(readOnly = true)
-    public List<PagamentoResponseDTO> listarPorPedido(
+    public Page<PagamentoResponseDTO> listarPorPedido(
             Long pedidoId,
-            String emailUsuario
+            String emailUsuario,
+            int pagina,
+            int tamanho
     ) {
 
         // recupera o pedido solicitado
@@ -316,12 +321,11 @@ public class PagamentoService {
         // verifica se o usuário possui acesso ao pedido
         validarAcessoAoPedido(pedido, emailUsuario);
 
-        // recupera e converte as tentativas de pagamento
+        // valida os parâmetros e pagina no banco somente após autorizar o acesso
         return pagamentoRepository
-                .findByPedidoIdOrderByDataCriacaoDescIdDesc(pedidoId)
-                .stream()
-                .map(this::converterParaResponseDTO)
-                .toList();
+                .findByPedidoIdOrderByDataCriacaoDescIdDesc(
+                        pedidoId, PaginacaoUtils.criar(pagina, tamanho))
+                .map(this::converterParaResponseDTO);
     }
 
     // consulta um pagamento específico dentro de um pedido

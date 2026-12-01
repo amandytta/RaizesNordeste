@@ -347,8 +347,10 @@ class AuthIntegrationTest {
                 // confirma que o administrador possui permissao
                 .andExpect(status().isOk())
 
-                // confirma que a resposta possui uma lista de movimentacoes
-                .andExpect(jsonPath("$").isArray());
+                // confirma o contrato paginado do histórico de movimentações
+                .andExpect(jsonPath("$.conteudo").isArray())
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.tamanho").value(20));
     }
 
     // test 4: verifica se a listagem paginada de produtos permanece publica

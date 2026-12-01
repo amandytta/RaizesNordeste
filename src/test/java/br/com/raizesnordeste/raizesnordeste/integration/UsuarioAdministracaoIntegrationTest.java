@@ -493,19 +493,19 @@ class UsuarioAdministracaoIntegrationTest {
                 )
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$.conteudo").isArray())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
 
         // extrai os e-mails presentes na listagem
-        List<String> emails = JsonPath.read(resposta, "$[*].email");
+        List<String> emails = JsonPath.read(resposta, "$.conteudo[*].email");
 
         // confirma que o funcionário está presente na respost
         assertTrue(emails.contains(email));
 
         // garante que os hashes de senha não aparecem na listagem
-        List<Object> hashes = JsonPath.read(resposta, "$[*].senhaHash");
+        List<Object> hashes = JsonPath.read(resposta, "$.conteudo[*].senhaHash");
         assertTrue(hashes.isEmpty());
 
         // consulta o funcionário pelo identificador
@@ -800,10 +800,10 @@ class UsuarioAdministracaoIntegrationTest {
                                 .header("Authorization", "Bearer " + token)
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].usuarioId").value(usuarioId))
-                .andExpect(jsonPath("$[0].unidadeId").value(unidadeId))
-                .andExpect(jsonPath("$[0].ativo").value(true));
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].usuarioId").value(usuarioId))
+                .andExpect(jsonPath("$.conteudo[0].unidadeId").value(unidadeId))
+                .andExpect(jsonPath("$.conteudo[0].ativo").value(true));
 
         // confirma que o vínculo permite acesso à unidade
         assertDoesNotThrow(() ->
@@ -975,7 +975,7 @@ class UsuarioAdministracaoIntegrationTest {
                                 .header("Authorization", "Bearer " + token)
                 )
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(2));
+                .andExpect(jsonPath("$.conteudo.length()").value(2));
 
         // confirma que o gerente possui acesso às duas unidades vinculadas
         for (Long unidadeId : unidadesAutorizadas) {
@@ -1555,5 +1555,44 @@ class UsuarioAdministracaoIntegrationTest {
         // Reutiliza exatamente o token emitido antes da desvinculação.
         mockMvc.perform(get("/api/movimentacoes-estoque/unidade/{id}", unidadeId)
                 .header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+    }
+    // verifica o contrato paginado e a rejeição de parâmetros inválidos
+    @Test
+    void devePaginarUsuariosEVinculos() throws Exception {
+        String token = autenticarAdministrador();
+        Long usuarioId = buscarUsuarioId(criarUsuarioTeste("GERENTE", true));
+        Long unidade1 = criarUnidadeTeste(true);
+        Long unidade2 = criarUnidadeTeste(true);
+        for (Long unidadeId : List.of(unidade1, unidade2)) {
+            mockMvc.perform(post("/api/usuarios/{id}/unidades", usuarioId)
+                            .header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(criarJsonVinculo(unidadeId)))
+                    .andExpect(status().isOk());
+        }
+        mockMvc.perform(get("/api/usuarios").param("tamanho", "1")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.conteudo[0].senhaHash").doesNotExist());
+        // verifica páginas distintas e ordenação estável por unidade
+        for (int pagina = 0; pagina < 2; pagina++) {
+            mockMvc.perform(get("/api/usuarios/{id}/unidades", usuarioId)
+                            .param("pagina", String.valueOf(pagina)).param("tamanho", "1")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElementos").value(2))
+                    .andExpect(jsonPath("$.totalPaginas").value(2))
+                    .andExpect(jsonPath("$.conteudo[0].unidadeId").value(pagina == 0 ? unidade1 : unidade2));
+        }
+        for (String caminho : List.of("/api/usuarios", "/api/usuarios/" + usuarioId + "/unidades")) {
+            mockMvc.perform(get(caminho).param("pagina", "-1")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isBadRequest());
+            mockMvc.perform(get(caminho).param("tamanho", "101")
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isBadRequest());
+        }
     }
 }

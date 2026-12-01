@@ -4,23 +4,27 @@ import br.com.raizesnordeste.raizesnordeste.entity.Consentimento;
 import br.com.raizesnordeste.raizesnordeste.enums.FinalidadeConsentimento;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
-import java.util.List;
 import java.util.Optional;
+
 
 // disponibiliza as operações de persistência e consulta dos consentimentos
 public interface ConsentimentoRepository
         extends JpaRepository<Consentimento, Long> {
 
-    // recupera todo o histórico de consentimentos de um usuário
-    List<Consentimento> findByUsuarioIdOrderByDataRegistroDescIdDesc(
-            Long usuarioId
+    // recupera uma página do histórico de consentimentos de um usuário
+    Page<Consentimento> findByUsuarioIdOrderByDataRegistroDescIdDesc(
+            Long usuarioId,
+            Pageable pageable
     );
 
     // recupera o histórico de uma finalidade específica
-    List<Consentimento> findByUsuarioIdAndFinalidadeOrderByDataRegistroDescIdDesc(
+    Page<Consentimento> findByUsuarioIdAndFinalidadeOrderByDataRegistroDescIdDesc(
             Long usuarioId,
-            FinalidadeConsentimento finalidade
+            FinalidadeConsentimento finalidade,
+            Pageable pageable
     );
 
     // recupera a decisão mais recente do usuário para uma finalidade

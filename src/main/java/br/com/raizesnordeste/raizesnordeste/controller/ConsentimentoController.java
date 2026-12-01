@@ -1,5 +1,6 @@
 package br.com.raizesnordeste.raizesnordeste.controller;
 
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.ConsentimentoAtualResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.ConsentimentoRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.ConsentimentoResponseDTO;
@@ -15,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
 
 // disponibiliza os endpoints relacionados aos consentimentos LGPD
 @RestController
@@ -56,18 +58,19 @@ public class ConsentimentoController {
 
     // consulta o histórico de consentimentos do próprio usuário
     @GetMapping("/meus")
-    public ResponseEntity<List<ConsentimentoResponseDTO>> listarMeus(
+    public ResponseEntity<PaginaResponseDTO<ConsentimentoResponseDTO>> listarMeus(
             @RequestParam(required = false)
             FinalidadeConsentimento finalidade,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication
     ) {
 
         // recupera o histórico com filtro opcional por finalidade
-        List<ConsentimentoResponseDTO> consentimentos =
-                consentimentoService.listarMeusConsentimentos(
-                        finalidade,
-                        authentication.getName()
-                );
+        PaginaResponseDTO<ConsentimentoResponseDTO> consentimentos =
+                PaginaResponseDTO.fromPage(consentimentoService.listarMeusConsentimentos(
+                        finalidade, pagina, tamanho, authentication.getName()
+                ));
 
         // retorna os registros sem permitir armazenamento em cache
         return ResponseEntity.ok()

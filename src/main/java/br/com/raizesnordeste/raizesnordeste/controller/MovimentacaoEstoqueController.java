@@ -4,6 +4,7 @@ import br.com.raizesnordeste.raizesnordeste.dto.MovimentacaoEstoqueRequestDTO;
 import br.com.raizesnordeste.raizesnordeste.dto.MovimentacaoEstoqueResponseDTO;
 import br.com.raizesnordeste.raizesnordeste.enums.TipoMovimentacaoEstoque;
 import br.com.raizesnordeste.raizesnordeste.service.MovimentacaoEstoqueService;
+import br.com.raizesnordeste.raizesnordeste.dto.PaginaResponseDTO;
 
 import jakarta.validation.Valid;
 
@@ -13,7 +14,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
 
 
 @RestController
@@ -32,14 +32,16 @@ public class MovimentacaoEstoqueController {
     // lista o histórico global de movimentações
     // operação exclusiva de administradores
     @GetMapping
-    public ResponseEntity<List<MovimentacaoEstoqueResponseDTO>> listarTodas(
+    public ResponseEntity<PaginaResponseDTO<MovimentacaoEstoqueResponseDTO>> listarTodas(
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication) {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(movimentacaoEstoqueService.listarTodas(
-                        authentication.getName()
-                ));
+                .body(PaginaResponseDTO.fromPage(movimentacaoEstoqueService.listarTodas(
+                        authentication.getName(), pagina, tamanho
+                )));
     }
 
     // busca uma movimentação pelo identificador
@@ -59,48 +61,54 @@ public class MovimentacaoEstoqueController {
 
     // lista as movimentações de um produto em determinada unidade
     @GetMapping("/produto-unidade/{produtoUnidadeId}")
-    public ResponseEntity<List<MovimentacaoEstoqueResponseDTO>>
+    public ResponseEntity<PaginaResponseDTO<MovimentacaoEstoqueResponseDTO>>
     listarPorProdutoUnidade(
             @PathVariable Long produtoUnidadeId,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication) {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(movimentacaoEstoqueService.listarPorProdutoUnidade(
+                .body(PaginaResponseDTO.fromPage(movimentacaoEstoqueService.listarPorProdutoUnidade(
                         produtoUnidadeId,
-                        authentication.getName()
-                ));
+                        authentication.getName(), pagina, tamanho
+                )));
     }
 
     // lista o histórico de uma unidade autorizada
     @GetMapping("/unidade/{unidadeId}")
-    public ResponseEntity<List<MovimentacaoEstoqueResponseDTO>>
+    public ResponseEntity<PaginaResponseDTO<MovimentacaoEstoqueResponseDTO>>
     listarPorUnidade(
             @PathVariable Long unidadeId,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication) {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(movimentacaoEstoqueService.listarPorUnidade(
+                .body(PaginaResponseDTO.fromPage(movimentacaoEstoqueService.listarPorUnidade(
                         unidadeId,
-                        authentication.getName()
-                ));
+                        authentication.getName(), pagina, tamanho
+                )));
     }
 
     // filtra globalmente as movimentações por tipo
     // operação exclusiva de administradores
     @GetMapping("/tipo")
-    public ResponseEntity<List<MovimentacaoEstoqueResponseDTO>>
+    public ResponseEntity<PaginaResponseDTO<MovimentacaoEstoqueResponseDTO>>
     listarPorTipo(
             @RequestParam TipoMovimentacaoEstoque tipo,
+            @RequestParam(defaultValue = "0") int pagina,
+            @RequestParam(defaultValue = "20") int tamanho,
             Authentication authentication) {
 
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
-                .body(movimentacaoEstoqueService.listarPorTipo(
+                .body(PaginaResponseDTO.fromPage(movimentacaoEstoqueService.listarPorTipo(
                         tipo,
-                        authentication.getName()
-                ));
+                        authentication.getName(), pagina, tamanho
+                )));
     }
 
     // registra uma movimentação de estoque

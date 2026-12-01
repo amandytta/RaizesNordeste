@@ -1,5 +1,6 @@
 package br.com.raizesnordeste.raizesnordeste.service;
 
+import br.com.raizesnordeste.raizesnordeste.util.PaginacaoUtils;
 import br.com.raizesnordeste.raizesnordeste.repository.UsuarioRepository;
 import br.com.raizesnordeste.raizesnordeste.repository.PerfilRepository;
 import br.com.raizesnordeste.raizesnordeste.dto.UsuarioCadastroRequestDTO;
@@ -15,6 +16,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 
 import java.nio.charset.StandardCharsets;
 
@@ -22,7 +25,6 @@ import java.util.Locale;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
-import java.util.List;
 import java.util.Map;
 import java.util.NoSuchElementException;
 
@@ -163,13 +165,11 @@ public class UsuarioService {
 
     // lista todos os usuários cadastrados no sistema
     @Transactional(readOnly = true)
-    public List<UsuarioResponseDTO> listarTodos() {
+    public Page<UsuarioResponseDTO> listarTodos(int pagina, int tamanho) {
 
         // consulta os usuários e converte cada entidade em um DTO
-        return usuarioRepository.findAll()
-                .stream()
-                .map(this::converterParaResponseDTO)
-                .toList();
+        return usuarioRepository.findAll(PaginacaoUtils.criar(pagina, tamanho, Sort.by("id")))
+                .map(this::converterParaResponseDTO);
     }
 
     // busca um usuário pelo seu identificador

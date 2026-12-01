@@ -1,11 +1,9 @@
 package br.com.raizesnordeste.raizesnordeste.integration;
 
 import com.jayway.jsonpath.JsonPath;
-
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -23,6 +21,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.Executors;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+
 import org.springframework.test.web.servlet.ResultActions;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -578,10 +577,10 @@ class PedidoIntegrationTest {
             // desativa o vínculo do funcionário com a unidade
             jdbcTemplate.update(
                     """
-                    UPDATE usuario_unidade
-                    SET ativo = FALSE
-                    WHERE usuario_id = ? AND unidade_id = ?
-                    """,
+                            UPDATE usuario_unidade
+                            SET ativo = FALSE
+                            WHERE usuario_id = ? AND unidade_id = ?
+                            """,
                     buscarUsuarioId(email),
                     unidadeA
             );
@@ -598,7 +597,8 @@ class PedidoIntegrationTest {
     }
 
     // reúne os dados de um pedido fictício para os cenários de pagamento
-    private record CenarioPagamento(String token, Long unidade, Long produto, Long pedido) {}
+    private record CenarioPagamento(String token, Long unidade, Long produto, Long pedido) {
+    }
 
     // prepara um pedido ainda não pago, com duas unidades solicitadas
     private CenarioPagamento prepararPagamento() throws Exception {
@@ -723,24 +723,100 @@ class PedidoIntegrationTest {
         assertEquals(1, consultarEstoque(b));
     }
 
-    // teste 19: consulta histórico e recurso individual pelo endereço retornado
+    // teste 19: consulta o histórico paginado e o recurso individual
     @Test
     void deveConsultarHistoricoDePagamentos() throws Exception {
+
         var c = prepararPagamento();
-        pagar(c.token(), c.pedido(), "RECUSADO").andExpect(status().isCreated());
-        String local = pagar(c.token(), c.pedido(), "APROVADO").andExpect(status().isCreated())
-                .andReturn().getResponse().getHeader("Location");
+
+        // registra uma tentativa recusada
+        pagar(c.token(), c.pedido(), "RECUSADO")
+                .andExpect(status().isCreated());
+
+        // registra uma tentativa aprovada e recupera sua localização
+        String local = pagar(c.token(), c.pedido(), "APROVADO")
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+
         assertNotNull(local);
+
+        // verifica o histórico com a paginação padrão
         mockMvc.perform(get("/api/pedidos/{id}/pagamentos", c.pedido())
                         .header("Authorization", "Bearer " + c.token()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].status").value("APROVADO"))
-                .andExpect(jsonPath("$[1].status").value("RECUSADO"));
-        mockMvc.perform(get(local).header("Authorization", "Bearer " + c.token()))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APROVADO"));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(2))
+                .andExpect(jsonPath("$.conteudo[0].status").value("APROVADO"))
+                .andExpect(jsonPath("$.conteudo[1].status").value("RECUSADO"))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.tamanho").value(20))
+                .andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.totalPaginas").value(1));
+
+        // verifica a primeira página com apenas um registro
+        mockMvc.perform(get("/api/pedidos/{id}/pagamentos", c.pedido())
+                        .header("Authorization", "Bearer " + c.token())
+                        .param("pagina", "0")
+                        .param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].status").value("APROVADO"))
+                .andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.totalPaginas").value(2))
+                .andExpect(jsonPath("$.primeira").value(true))
+                .andExpect(jsonPath("$.ultima").value(false));
+
+        // verifica a segunda página do histórico
+        mockMvc.perform(get("/api/pedidos/{id}/pagamentos", c.pedido())
+                        .header("Authorization", "Bearer " + c.token())
+                        .param("pagina", "1")
+                        .param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].status").value("RECUSADO"))
+                .andExpect(jsonPath("$.primeira").value(false))
+                .andExpect(jsonPath("$.ultima").value(true));
+
+        // verifica uma página além dos registros existentes
+        mockMvc.perform(get("/api/pedidos/{id}/pagamentos", c.pedido())
+                        .header("Authorization", "Bearer " + c.token())
+                        .param("pagina", "2")
+                        .param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo").isEmpty())
+                .andExpect(jsonPath("$.totalElementos").value(2));
+
+        // confirma que a consulta individual permanece funcionando
+        mockMvc.perform(get(local)
+                        .header("Authorization", "Bearer " + c.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APROVADO"));
     }
 
-    // teste 20: protege pedidos de outros clientes
+    // teste 20: valida os limites dos parâmetros de paginação dos pagamentos
+    @Test
+    void deveRejeitarPaginacaoInvalidaDosPagamentos() throws Exception {
+
+        var c = prepararPagamento();
+
+        // reúne os parâmetros inválidos em um único teste
+        for (String[] parametro : List.of(
+                new String[]{"pagina", "-1"},
+                new String[]{"tamanho", "0"},
+                new String[]{"tamanho", "-1"},
+                new String[]{"tamanho", "101"}
+        )) {
+
+            // confirma que a API retorna HTTP 400
+            mockMvc.perform(get("/api/pedidos/{id}/pagamentos", c.pedido())
+                            .header("Authorization", "Bearer " + c.token())
+                            .param(parametro[0], parametro[1]))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    // teste 21: protege pedidos de outros clientes
     @Test
     void deveNegarPagamentoDeOutroCliente() throws Exception {
         var c = prepararPagamento();
@@ -752,7 +828,7 @@ class PedidoIntegrationTest {
         conferirPagamento(c, "AGUARDANDO_PAGAMENTO", 50, 0, 0);
     }
 
-    // teste 21: exige vínculo ativo do funcionário com a unidade
+    // teste 22: exige vínculo ativo do funcionário com a unidade
     @Test
     void deveNegarPagamentoSemVinculo() throws Exception {
         var c = prepararPagamento();
@@ -761,7 +837,7 @@ class PedidoIntegrationTest {
         conferirPagamento(c, "AGUARDANDO_PAGAMENTO", 50, 0, 0);
     }
 
-    // teste 22: percorre o fluxo operacional com funcionário autorizado
+    // teste 23: percorre o fluxo operacional com funcionário autorizado
     @Test
     void deveConcluirFluxoOperacional() throws Exception {
         var c = prepararPagamento();
@@ -776,7 +852,7 @@ class PedidoIntegrationTest {
         conferirPagamento(c, "CONCLUIDO", 48, 1, 1);
     }
 
-    // teste 23: impede pular etapas ou ignorar o pagamento
+    // teste 24: impede pular etapas ou ignorar o pagamento
     @Test
     void deveRejeitarTransicaoInvalida() throws Exception {
         var c = prepararPagamento();
@@ -787,7 +863,7 @@ class PedidoIntegrationTest {
         conferirPagamento(c, "RECEBIDO", 48, 1, 1);
     }
 
-    // teste 24: impede cliente de alterar o fluxo operacional
+    // teste 25: impede cliente de alterar o fluxo operacional
     @Test
     void deveNegarAlteracaoOperacionalAoCliente() throws Exception {
         var c = prepararPagamento();
@@ -796,7 +872,7 @@ class PedidoIntegrationTest {
         conferirPagamento(c, "RECEBIDO", 48, 1, 1);
     }
 
-    // teste 25: cancela pedido não pago preservando histórico de recusa
+    // teste 26: cancela pedido não pago preservando histórico de recusa
     @Test
     void deveCancelarPedidoNaoPago() throws Exception {
         var c = prepararPagamento();
@@ -806,7 +882,7 @@ class PedidoIntegrationTest {
         conferirPagamento(c, "CANCELADO", 50, 1, 0);
     }
 
-    // teste 26: impede pagamento após cancelamento
+    // teste 27: impede pagamento após cancelamento
     @Test
     void deveImpedirPagamentoDePedidoCancelado() throws Exception {
         var c = prepararPagamento();
@@ -815,7 +891,7 @@ class PedidoIntegrationTest {
         conferirPagamento(c, "CANCELADO", 50, 0, 0);
     }
 
-    // teste 27: impede cancelamento de pedido pago sem estorno
+    // teste 28: impede cancelamento de pedido pago sem estorno
     @Test
     void deveImpedirCancelamentoDePedidoPago() throws Exception {
         var c = prepararPagamento();
@@ -824,7 +900,7 @@ class PedidoIntegrationTest {
         conferirPagamento(c, "RECEBIDO", 48, 1, 1);
     }
 
-    // teste 28: dispara duas tentativas concorrentes para o mesmo pedido
+    // teste 29: dispara duas tentativas concorrentes para o mesmo pedido
     @Test
     void deveImpedirAprovacoesConcorrentes() throws Exception {
         var c = prepararPagamento();
@@ -857,6 +933,228 @@ class PedidoIntegrationTest {
         }
     }
 
+    // teste 30: valida paginação, ordenação, filtros e páginas vazias
+    @Test
+    void devePaginarPedidosComOrdenacaoEFiltros() throws Exception {
+
+        String token = autenticarUsuario(
+                criarUsuarioTeste("ADMIN")
+        );
+
+        Long unidade = criarUnidadeTeste();
+        Long produto = criarProdutoUnidadeTeste(unidade, "15.00", 50);
+
+        // cria três pedidos em canais diferentes
+        Long primeiro = cadastrarPedidoTeste(
+                token, unidade, "APP", produto, 1
+        );
+
+        Long segundo = cadastrarPedidoTeste(
+                token, unidade, "WEB", produto, 1
+        );
+
+        Long terceiro = cadastrarPedidoTeste(
+                token, unidade, "APP", produto, 1
+        );
+
+        // define datas distintas para garantir uma ordenação determinística
+        jdbcTemplate.update(
+                "UPDATE pedido SET data_criacao = ? WHERE id = ?",
+                "2026-01-01 10:00:00", primeiro
+        );
+
+        jdbcTemplate.update(
+                "UPDATE pedido SET data_criacao = ? WHERE id = ?",
+                "2026-01-01 11:00:00", segundo
+        );
+
+        jdbcTemplate.update(
+                "UPDATE pedido SET data_criacao = ? WHERE id = ?",
+                "2026-01-01 12:00:00", terceiro
+        );
+
+        // verifica a primeira página e os metadados da paginação
+        mockMvc.perform(get("/api/pedidos/unidade/{id}", unidade)
+                        .header("Authorization", "Bearer " + token)
+                        .param("pagina", "0")
+                        .param("tamanho", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(2))
+                .andExpect(jsonPath("$.conteudo[0].id").value(terceiro))
+                .andExpect(jsonPath("$.conteudo[1].id").value(segundo))
+                .andExpect(jsonPath("$.pagina").value(0))
+                .andExpect(jsonPath("$.tamanho").value(2))
+                .andExpect(jsonPath("$.totalElementos").value(3))
+                .andExpect(jsonPath("$.totalPaginas").value(2))
+                .andExpect(jsonPath("$.primeira").value(true))
+                .andExpect(jsonPath("$.ultima").value(false));
+
+        // verifica a segunda página sem repetir registros
+        mockMvc.perform(get("/api/pedidos/unidade/{id}", unidade)
+                        .header("Authorization", "Bearer " + token)
+                        .param("pagina", "1")
+                        .param("tamanho", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].id").value(primeiro))
+                .andExpect(jsonPath("$.pagina").value(1))
+                .andExpect(jsonPath("$.primeira").value(false))
+                .andExpect(jsonPath("$.ultima").value(true));
+
+        // confirma que o filtro é aplicado antes da paginação
+        mockMvc.perform(get("/api/pedidos/unidade/{id}", unidade)
+                        .header("Authorization", "Bearer " + token)
+                        .param("canalPedido", "APP")
+                        .param("pagina", "0")
+                        .param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo.length()").value(1))
+                .andExpect(jsonPath("$.conteudo[0].id").value(terceiro))
+                .andExpect(jsonPath("$.conteudo[0].canalPedido").value("APP"))
+                .andExpect(jsonPath("$.totalElementos").value(2))
+                .andExpect(jsonPath("$.totalPaginas").value(2));
+
+        // verifica a segunda página dos resultados filtrados
+        mockMvc.perform(get("/api/pedidos/unidade/{id}", unidade)
+                        .header("Authorization", "Bearer " + token)
+                        .param("canalPedido", "APP")
+                        .param("pagina", "1")
+                        .param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo[0].id").value(primeiro));
+
+        // solicita uma página além dos registros existentes
+        mockMvc.perform(get("/api/pedidos/unidade/{id}", unidade)
+                        .header("Authorization", "Bearer " + token)
+                        .param("pagina", "10")
+                        .param("tamanho", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conteudo").isEmpty())
+                .andExpect(jsonPath("$.totalElementos").value(3))
+                .andExpect(jsonPath("$.totalPaginas").value(2));
+    }
+
+    // teste 31: garante o isolamento dos registros durante a paginação
+    @Test
+    void deveRespeitarPermissoesNaPaginacaoDosPedidos() throws Exception {
+
+        String emailA = criarUsuarioTeste("CLIENTE");
+        String emailB = criarUsuarioTeste("CLIENTE");
+        String emailAtendente = criarUsuarioTeste("ATENDENTE");
+
+        String tokenA = autenticarUsuario(emailA);
+        String tokenB = autenticarUsuario(emailB);
+        String tokenAtendente = autenticarUsuario(emailAtendente);
+
+        Long unidadeA = criarUnidadeTeste();
+        Long unidadeB = criarUnidadeTeste();
+
+        Long produtoA = criarProdutoUnidadeTeste(
+                unidadeA, "15.00", 50
+        );
+
+        Long produtoB = criarProdutoUnidadeTeste(
+                unidadeB, "15.00", 50
+        );
+
+        // restringe o funcionário à primeira unidade
+        vincularFuncionarioTeste(emailAtendente, unidadeA);
+
+        // cria pedidos de clientes e unidades diferentes
+        cadastrarPedidoTeste(tokenA, unidadeA, "APP", produtoA, 1);
+        cadastrarPedidoTeste(tokenA, unidadeB, "WEB", produtoB, 1);
+        cadastrarPedidoTeste(tokenB, unidadeA, "APP", produtoA, 1);
+
+        // verifica as duas páginas do histórico pessoal
+        for (int pagina = 0; pagina < 2; pagina++) {
+
+            mockMvc.perform(get("/api/pedidos/meus")
+                            .header("Authorization", "Bearer " + tokenA)
+                            .param("pagina", String.valueOf(pagina))
+                            .param("tamanho", "1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.conteudo.length()").value(1))
+                    .andExpect(jsonPath("$.conteudo[0].usuarioId")
+                            .value(buscarUsuarioId(emailA)))
+                    .andExpect(jsonPath("$.totalElementos").value(2))
+                    .andExpect(jsonPath("$.totalPaginas").value(2));
+        }
+
+        // confirma que o filtro pessoal não inclui pedidos de outro cliente
+        mockMvc.perform(get("/api/pedidos/meus")
+                        .header("Authorization", "Bearer " + tokenA)
+                        .param("canalPedido", "APP")
+                        .param("pagina", "0")
+                        .param("tamanho", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElementos").value(1))
+                .andExpect(jsonPath("$.conteudo[0].usuarioId")
+                        .value(buscarUsuarioId(emailA)));
+
+        // verifica as páginas da unidade autorizada ao funcionário
+        for (int pagina = 0; pagina < 2; pagina++) {
+
+            mockMvc.perform(get("/api/pedidos/unidade/{id}", unidadeA)
+                            .header("Authorization", "Bearer " + tokenAtendente)
+                            .param("pagina", String.valueOf(pagina))
+                            .param("tamanho", "1"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.conteudo.length()").value(1))
+                    .andExpect(jsonPath("$.conteudo[0].unidadeId")
+                            .value(unidadeA))
+                    .andExpect(jsonPath("$.totalElementos").value(2));
+        }
+
+        // impede que a paginação contorne a restrição por unidade
+        mockMvc.perform(get("/api/pedidos/unidade/{id}", unidadeB)
+                        .header("Authorization", "Bearer " + tokenAtendente)
+                        .param("pagina", "0")
+                        .param("tamanho", "1"))
+                .andExpect(status().isForbidden());
+    }
+
+    // teste 32: rejeita parâmetros de paginação fora dos limites permitidos
+    @Test
+    void deveRejeitarPaginacaoInvalidaDosPedidos() throws Exception {
+
+        String tokenAdmin = autenticarUsuario(
+                criarUsuarioTeste("ADMIN")
+        );
+
+        String tokenCliente = autenticarUsuario(
+                criarUsuarioTeste("CLIENTE")
+        );
+
+        Long unidade = criarUnidadeTeste();
+
+        // reúne os parâmetros inválidos para evitar testes repetitivos
+        for (String[] parametro : List.of(
+                new String[]{"pagina", "-1"},
+                new String[]{"tamanho", "0"},
+                new String[]{"tamanho", "-1"},
+                new String[]{"tamanho", "101"}
+        )) {
+
+            // valida a listagem administrativa
+            mockMvc.perform(get("/api/pedidos")
+                            .header("Authorization", "Bearer " + tokenAdmin)
+                            .param(parametro[0], parametro[1]))
+                    .andExpect(status().isBadRequest());
+
+            // valida o histórico pessoal do cliente
+            mockMvc.perform(get("/api/pedidos/meus")
+                            .header("Authorization", "Bearer " + tokenCliente)
+                            .param(parametro[0], parametro[1]))
+                    .andExpect(status().isBadRequest());
+
+            // valida a listagem de pedidos por unidade
+            mockMvc.perform(get("/api/pedidos/unidade/{id}", unidade)
+                            .header("Authorization", "Bearer " + tokenAdmin)
+                            .param(parametro[0], parametro[1]))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
     // cria um usuário fictício com o perfil solicitado
     private String criarUsuarioTeste(String perfil) {
 
@@ -874,9 +1172,9 @@ class PedidoIntegrationTest {
 
         jdbcTemplate.update(
                 """
-                INSERT INTO usuario (nome, email, senha_hash, ativo)
-                VALUES (?, ?, ?, TRUE)
-                """,
+                        INSERT INTO usuario (nome, email, senha_hash, ativo)
+                        VALUES (?, ?, ?, TRUE)
+                        """,
                 "Usuário Pedido Teste",
                 email,
                 senhaHash
@@ -892,9 +1190,9 @@ class PedidoIntegrationTest {
         // associa o usuário ao perfil
         jdbcTemplate.update(
                 """
-                INSERT INTO usuario_perfil (usuario_id, perfil_id)
-                VALUES (?, ?)
-                """,
+                        INSERT INTO usuario_perfil (usuario_id, perfil_id)
+                        VALUES (?, ?)
+                        """,
                 buscarUsuarioId(email),
                 perfilId
         );
@@ -962,12 +1260,12 @@ class PedidoIntegrationTest {
         // cadastra a unidade utilizada pelo cenário de teste
         jdbcTemplate.update(
                 """
-                INSERT INTO unidade (
-                    nome, cnpj, cep, logradouro, numero,
-                    bairro, cidade, estado, ativa
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, TRUE)
-                """,
+                        INSERT INTO unidade (
+                            nome, cnpj, cep, logradouro, numero,
+                            bairro, cidade, estado, ativa
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, TRUE)
+                        """,
                 "Unidade Pedido Teste",
                 cnpj,
                 "50000000",
@@ -1001,9 +1299,9 @@ class PedidoIntegrationTest {
 
         jdbcTemplate.update(
                 """
-                INSERT INTO categoria (nome, ativa)
-                VALUES (?, TRUE)
-                """,
+                        INSERT INTO categoria (nome, ativa)
+                        VALUES (?, TRUE)
+                        """,
                 nomeCategoria
         );
 
@@ -1016,9 +1314,9 @@ class PedidoIntegrationTest {
         // cadastra um produto ativo
         jdbcTemplate.update(
                 """
-                INSERT INTO produto (categoria_id, nome, ativo)
-                VALUES (?, ?, TRUE)
-                """,
+                        INSERT INTO produto (categoria_id, nome, ativo)
+                        VALUES (?, ?, TRUE)
+                        """,
                 categoriaId,
                 "Produto Pedido Teste"
         );
@@ -1032,11 +1330,11 @@ class PedidoIntegrationTest {
         // define o preço, estoque e disponibilidade comercial
         jdbcTemplate.update(
                 """
-                INSERT INTO produto_unidade (
-                    produto_id, unidade_id, preco, estoque, disponivel
-                )
-                VALUES (?, ?, ?, ?, TRUE)
-                """,
+                        INSERT INTO produto_unidade (
+                            produto_id, unidade_id, preco, estoque, disponivel
+                        )
+                        VALUES (?, ?, ?, ?, TRUE)
+                        """,
                 produtoId,
                 unidadeId,
                 new BigDecimal(preco),
@@ -1045,9 +1343,9 @@ class PedidoIntegrationTest {
 
         return jdbcTemplate.queryForObject(
                 """
-                SELECT id FROM produto_unidade
-                WHERE produto_id = ? AND unidade_id = ?
-                """,
+                        SELECT id FROM produto_unidade
+                        WHERE produto_id = ? AND unidade_id = ?
+                        """,
                 Long.class,
                 produtoId,
                 unidadeId
@@ -1064,11 +1362,11 @@ class PedidoIntegrationTest {
 
         jdbcTemplate.update(
                 """
-                INSERT INTO usuario_unidade (
-                    usuario_id, unidade_id, ativo
-                )
-                VALUES (?, ?, TRUE)
-                """,
+                        INSERT INTO usuario_unidade (
+                            usuario_id, unidade_id, ativo
+                        )
+                        VALUES (?, ?, TRUE)
+                        """,
                 buscarUsuarioId(email),
                 unidadeId
         );
@@ -1169,11 +1467,11 @@ class PedidoIntegrationTest {
             // remove movimentações eventualmente associadas aos pedidos
             jdbcTemplate.update(
                     """
-                    DELETE me FROM movimentacao_estoque me
-                    INNER JOIN pedido p ON p.id = me.pedido_id
-                    INNER JOIN unidade u ON u.id = p.unidade_id
-                    WHERE u.cnpj = ?
-                    """,
+                            DELETE me FROM movimentacao_estoque me
+                            INNER JOIN pedido p ON p.id = me.pedido_id
+                            INNER JOIN unidade u ON u.id = p.unidade_id
+                            WHERE u.cnpj = ?
+                            """,
                     cnpj
             );
 
@@ -1188,21 +1486,21 @@ class PedidoIntegrationTest {
             // remove os itens antes de excluir seus pedidos
             jdbcTemplate.update(
                     """
-                    DELETE ip FROM item_pedido ip
-                    INNER JOIN pedido p ON p.id = ip.pedido_id
-                    INNER JOIN unidade u ON u.id = p.unidade_id
-                    WHERE u.cnpj = ?
-                    """,
+                            DELETE ip FROM item_pedido ip
+                            INNER JOIN pedido p ON p.id = ip.pedido_id
+                            INNER JOIN unidade u ON u.id = p.unidade_id
+                            WHERE u.cnpj = ?
+                            """,
                     cnpj
             );
 
             // remove os pedidos da unidade fictícia
             jdbcTemplate.update(
                     """
-                    DELETE p FROM pedido p
-                    INNER JOIN unidade u ON u.id = p.unidade_id
-                    WHERE u.cnpj = ?
-                    """,
+                            DELETE p FROM pedido p
+                            INNER JOIN unidade u ON u.id = p.unidade_id
+                            WHERE u.cnpj = ?
+                            """,
                     cnpj
             );
         }
@@ -1213,34 +1511,34 @@ class PedidoIntegrationTest {
             // remove movimentações associadas aos produtos fictícios
             jdbcTemplate.update(
                     """
-                    DELETE me FROM movimentacao_estoque me
-                    INNER JOIN produto_unidade pu
-                        ON pu.id = me.produto_unidade_id
-                    INNER JOIN produto p ON p.id = pu.produto_id
-                    INNER JOIN categoria c ON c.id = p.categoria_id
-                    WHERE c.nome = ?
-                    """,
+                            DELETE me FROM movimentacao_estoque me
+                            INNER JOIN produto_unidade pu
+                                ON pu.id = me.produto_unidade_id
+                            INNER JOIN produto p ON p.id = pu.produto_id
+                            INNER JOIN categoria c ON c.id = p.categoria_id
+                            WHERE c.nome = ?
+                            """,
                     categoria
             );
 
             // remove as associações entre produtos e unidades
             jdbcTemplate.update(
                     """
-                    DELETE pu FROM produto_unidade pu
-                    INNER JOIN produto p ON p.id = pu.produto_id
-                    INNER JOIN categoria c ON c.id = p.categoria_id
-                    WHERE c.nome = ?
-                    """,
+                            DELETE pu FROM produto_unidade pu
+                            INNER JOIN produto p ON p.id = pu.produto_id
+                            INNER JOIN categoria c ON c.id = p.categoria_id
+                            WHERE c.nome = ?
+                            """,
                     categoria
             );
 
             // remove os produtos fictícios
             jdbcTemplate.update(
                     """
-                    DELETE p FROM produto p
-                    INNER JOIN categoria c ON c.id = p.categoria_id
-                    WHERE c.nome = ?
-                    """,
+                            DELETE p FROM produto p
+                            INNER JOIN categoria c ON c.id = p.categoria_id
+                            WHERE c.nome = ?
+                            """,
                     categoria
             );
 
@@ -1268,20 +1566,20 @@ class PedidoIntegrationTest {
             // remove os vínculos com as unidades
             jdbcTemplate.update(
                     """
-                    DELETE uu FROM usuario_unidade uu
-                    INNER JOIN usuario u ON u.id = uu.usuario_id
-                    WHERE u.email = ?
-                    """,
+                            DELETE uu FROM usuario_unidade uu
+                            INNER JOIN usuario u ON u.id = uu.usuario_id
+                            WHERE u.email = ?
+                            """,
                     email
             );
 
             // remove as associações com os perfis
             jdbcTemplate.update(
                     """
-                    DELETE up FROM usuario_perfil up
-                    INNER JOIN usuario u ON u.id = up.usuario_id
-                    WHERE u.email = ?
-                    """,
+                            DELETE up FROM usuario_perfil up
+                            INNER JOIN usuario u ON u.id = up.usuario_id
+                            WHERE u.email = ?
+                            """,
                     email
             );
 
