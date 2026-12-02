@@ -36,3 +36,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Backups do MySQL Workbench
+*.mwb.bak
