@@ -1,0 +1,72 @@
+@startuml
+
+' configura a apresentacao visual do diagrama
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam actorBorderColor #334155
+skinparam usecaseBackgroundColor #EFF6FF
+skinparam usecaseBorderColor #64748B
+skinparam nodesep 20
+skinparam ranksep 35
+
+title Raízes do Nordeste\nCasos de Uso - Operacional
+
+' define o ator generico e os perfis especializados
+actor "Funcionário" as Funcionario
+actor "Atendente" as Atendente
+actor "Gerente" as Gerente
+
+' representa a generalizacao dos atores
+Atendente --|> Funcionario
+Gerente --|> Funcionario
+
+' delimita as funcionalidades operacionais
+rectangle "Raízes do Nordeste - API REST" {
+
+    ' autenticacao e catalogo
+    usecase "Autenticar-se" as UC01
+    usecase "Consultar catálogo" as UC02
+
+    ' gerenciamento de pedidos
+    usecase "Registrar pedido" as UC03
+    usecase "Consultar pedidos da unidade" as UC04
+    usecase "Atualizar status do pedido" as UC05
+    usecase "Cancelar pedido pendente" as UC06
+
+    ' pagamentos simulados
+    usecase "Processar pagamento simulado" as UC07
+    usecase "Consultar pagamentos" as UC08
+
+    ' gerenciamento de estoque
+    usecase "Consultar estoque" as UC09
+    usecase "Registrar movimentação\nde estoque" as UC10
+}
+
+' funcionalidades compartilhadas pelos funcionarios
+Funcionario -- UC01
+Funcionario -- UC02
+Funcionario -- UC03
+Funcionario -- UC04
+Funcionario -- UC05
+Funcionario -- UC06
+Funcionario -- UC07
+Funcionario -- UC08
+Funcionario -- UC09
+
+' funcionalidade exclusiva do gerente neste diagrama
+Gerente -- UC10
+
+' documenta as restricoes de acesso por unidade
+note bottom of Atendente
+    No máximo uma unidade
+    com vínculo ativo.
+end note
+
+note bottom of Gerente
+    Pode possuir vínculos
+    com múltiplas unidades.
+end note
+
+@enduml

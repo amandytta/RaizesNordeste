@@ -1,0 +1,67 @@
+@startuml
+
+' configura a apresentacao visual
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam actorBorderColor #334155
+skinparam usecaseBackgroundColor #EFF6FF
+skinparam usecaseBorderColor #64748B
+skinparam nodesep 20
+skinparam ranksep 35
+
+title Raízes do Nordeste\nCasos de Uso - Cliente
+
+' representa o ator que utiliza o sistema
+actor "Cliente\n(App / Web / Totem)" as Cliente
+
+' delimita as funcionalidades do backend
+rectangle "Raízes do Nordeste - API REST" {
+
+    ' cadastro e autenticacao
+    usecase "Cadastrar-se" as UC01
+    usecase "Autenticar-se" as UC02
+
+    ' consulta ao catalogo
+    usecase "Consultar catálogo" as UC03
+
+    ' gerenciamento de pedidos
+    usecase "Realizar pedido" as UC04
+    usecase "Consultar pedidos" as UC05
+    usecase "Cancelar pedido pendente" as UC06
+
+    ' pagamentos
+    usecase "Realizar pagamento simulado" as UC07
+    usecase "Consultar pagamentos" as UC08
+
+    ' privacidade e protecao de dados
+    usecase "Gerenciar consentimentos" as UC09
+    usecase "Consultar consentimentos" as UC10
+
+    ' programa de fidelidade
+    usecase "Consultar pontos" as UC11
+    usecase "Resgatar benefício simulado" as UC12
+}
+
+' associa o cliente aos casos de uso
+Cliente -- UC01
+Cliente -- UC02
+Cliente -- UC03
+Cliente -- UC04
+Cliente -- UC05
+Cliente -- UC06
+Cliente -- UC07
+Cliente -- UC08
+Cliente -- UC09
+Cliente -- UC10
+Cliente -- UC11
+Cliente -- UC12
+
+' esclarece a natureza do pagamento
+note right of UC07
+    Processamento interno
+    por gateway simulado.
+end note
+
+@enduml
