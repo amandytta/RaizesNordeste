@@ -1,0 +1,178 @@
+@startuml
+
+' configura a apresentação visual do diagrama
+title Raízes do Nordeste\nDiagrama de Sequência - Pedido e Pagamento
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #EDF5FC
+skinparam ParticipantBorderColor #8295AB
+
+autonumber
+hide footbox
+
+' identifica os participantes do fluxo
+actor "Usuário autenticado" as Usuario
+boundary PedidoController as PC
+control PedidoService as PS
+boundary PagamentoController as PG
+control PagamentoService as PGS
+participant GatewayPagamentoMock as GW
+control AuditoriaService as AUD
+control FidelidadeService as FID
+database "MySQL\n(via repositórios JPA)" as DB
+
+' primeira transação: cadastro do pedido
+== Cadastro do pedido ==
+
+Usuario -> PC : POST /api/pedidos\nJWT + dados do pedido
+
+PC -> PC : Validar DTO
+PC -> PS : cadastrar(dto, emailUsuario)
+
+group Transação de cadastro
+
+    PS -> DB : Consultar usuário e unidade
+    DB --> PS : Dados cadastrados
+
+    PS -> PS : Validar perfil e acesso à unidade
+
+    loop Para cada item do pedido
+        PS -> DB : Consultar produto da unidade
+        DB --> PS : Produto, preço e estoque
+        PS -> PS : Validar disponibilidade e quantidade
+        PS -> PS : Calcular subtotal e adicionar item
+    end
+
+    break Falha de validação ou regra de negócio
+        PS --> PC : Exceção
+        PC --> Usuario : Erro HTTP padronizado
+        note over PS, DB
+            Operação interrompida.
+            Rollback da transação.
+        end note
+    end
+
+    PS -> PS : Calcular valor total
+    PS -> PS : Definir AGUARDANDO_PAGAMENTO
+    PS -> DB : Persistir pedido e itens
+    PS -> AUD : registrar(CADASTRAR, PEDIDO)
+    AUD -> DB : Persistir evento de auditoria
+
+    note over PS, DB
+        O cadastro não reserva
+        nem realiza baixa de estoque.
+    end note
+
+end
+
+PS --> PC : PedidoResponseDTO
+PC --> Usuario : HTTP 201 Created
+
+' segunda transação: tentativa de pagamento
+== Processamento do pagamento ==
+
+Usuario -> PG : POST /api/pedidos/{id}/pagamentos\nJWT + método + resultadoSimulado
+PG -> PG : Validar DTO
+PG -> PGS : processar(pedidoId, dto, emailUsuario)
+
+group Transação de pagamento
+
+    PGS -> DB : Buscar pedido com bloqueio exclusivo
+    DB --> PGS : Pedido
+
+    PGS -> PGS : Validar acesso, unidade,\nstatus, valor e itens
+
+    PGS -> DB : Verificar pagamento aprovado anterior
+    DB --> PGS : Resultado da consulta
+
+    break Pedido inválido ou operação não autorizada
+        PGS --> PG : Exceção
+        PG --> Usuario : Erro HTTP padronizado
+        note over PGS, DB
+            Rollback da transação.
+        end note
+    end
+
+    PGS -> GW : processar(metodo, valor, resultadoSimulado)
+    GW --> PGS : Resultado simulado + código MOCK
+
+    alt Pagamento aprovado
+
+        loop Itens ordenados pelo identificador do estoque
+
+            PGS -> DB : Buscar estoque com bloqueio exclusivo
+            DB --> PGS : Estoque atual
+
+            PGS -> PGS : Revalidar produto e quantidade
+
+            break Estoque insuficiente ou item inválido
+                PGS --> PG : Exceção
+                PG --> Usuario : HTTP 409 ou 404
+                note over PGS, DB
+                    Rollback integral, inclusive
+                    das baixas já realizadas.
+                end note
+            end
+
+            PGS -> PGS : Reduzir saldo do estoque
+            PGS -> DB : Persistir movimentação de SAIDA
+
+        end
+
+        PGS -> PGS : Alterar pedido para RECEBIDO
+
+    else Pagamento recusado
+
+        note over PGS
+            Mantém AGUARDANDO_PAGAMENTO.
+            Não realiza baixa de estoque.
+        end note
+
+    end
+
+    PGS -> DB : Persistir tentativa de pagamento
+    PGS -> AUD : registrar(APROVAR ou RECUSAR, PAGAMENTO)
+    AUD -> DB : Persistir evento de auditoria
+
+    opt Pagamento aprovado
+
+        PGS -> FID : creditarPorPagamento(pagamento, usuario)
+
+        FID -> DB : Bloquear usuário e verificar elegibilidade
+
+        alt Cliente ativo, consentimento válido,\nsem crédito anterior e pontos positivos
+
+            FID -> DB : Bloquear ou criar conta de fidelidade
+            FID -> FID : Calcular e adicionar pontos
+            FID -> DB : Persistir movimentação de fidelidade
+            FID -> AUD : registrar(CREDITO, FIDELIDADE)
+            AUD -> DB : Persistir evento de auditoria
+
+        else Cliente não elegível
+
+            note over FID
+                Não concede pontos.
+                O pagamento pode ser concluído.
+            end note
+
+        end
+
+        FID --> PGS : Finalizar processamento
+
+    end
+
+    note over PGS, DB
+        Estoque, pedido, pagamento,
+        fidelidade e auditoria participam
+        da mesma transação de pagamento.
+        Falhas transacionais provocam rollback.
+    end note
+
+end
+
+PGS --> PG : PagamentoResponseDTO
+PG --> Usuario : HTTP 201 Created\nAPROVADO ou RECUSADO
+
+@enduml

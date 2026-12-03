@@ -1,0 +1,100 @@
+@startuml
+
+' configura a apresentação visual do diagrama
+title Raízes do Nordeste\nDiagrama de Sequência - Movimentação de Estoque
+
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #EDF5FC
+skinparam ParticipantBorderColor #8295AB
+
+autonumber
+hide footbox
+
+' identifica os participantes do fluxo
+actor "Administrador ou gerente" as Usuario
+boundary MovimentacaoEstoqueController as MC
+control MovimentacaoEstoqueService as MS
+control PermissaoUnidadeService as PU
+control AuditoriaService as AUD
+database "MySQL\n(via repositórios JPA)" as DB
+
+== Registro de entrada ou saída ==
+
+Usuario -> MC : POST /api/movimentacoes-estoque\nJWT + dados da movimentação
+
+MC -> MC : Validar DTO
+MC -> MS : registrar(dto, emailUsuario)
+
+group Transação de movimentação
+
+    MS -> DB : Buscar usuário responsável
+    DB --> MS : Usuário
+
+    MS -> MS : Validar quantidade e tipo
+
+    break Quantidade inválida ou tipo AJUSTE
+        MS --> MC : Exceção
+        MC --> Usuario : HTTP 400 ou 409
+    end
+
+    MS -> DB : Buscar produto da unidade\ncom bloqueio exclusivo
+    DB --> MS : ProdutoUnidade
+
+    MS -> PU : validarMovimentacaoEstoque(email, unidadeId)
+    PU -> DB : Consultar usuário, perfil,\nunidade e vínculo
+    DB --> PU : Dados de autorização
+    PU --> MS : Acesso validado
+
+    MS -> MS : Verificar unidade ativa
+
+    break Recurso inexistente ou acesso não autorizado
+        MS --> MC : Exceção
+        MC --> Usuario : HTTP 403, 404 ou 409
+        note over MS, DB
+            Rollback da transação.
+        end note
+    end
+
+    MS -> MS : Recuperar estoqueAnterior
+
+    alt Tipo ENTRADA
+
+        MS -> MS : Somar quantidade ao estoque\ncom Math.addExact()
+
+    else Tipo SAIDA
+
+        MS -> MS : Verificar saldo disponível
+        MS -> MS : Subtrair quantidade do estoque
+
+    end
+
+    break Estoque insuficiente ou limite excedido
+        MS --> MC : Exceção
+        MC --> Usuario : HTTP 409 Conflict
+        note over MS, DB
+            Nenhuma alteração confirmada.
+            Rollback da transação.
+        end note
+    end
+
+    MS -> DB : Atualizar saldo do ProdutoUnidade
+    MS -> DB : Persistir movimentação com saldos,\nquantidade, tipo, motivo e usuário
+    DB --> MS : Movimentação registrada
+
+    MS -> AUD : registrar(REGISTRAR, MOVIMENTACAO_ESTOQUE)
+    AUD -> DB : Persistir evento de auditoria
+
+    note over MS, DB
+        Saldo, histórico e auditoria
+        são persistidos atomicamente.
+        Uma falha provoca rollback integral.
+    end note
+
+end
+
+MS --> MC : MovimentacaoEstoqueResponseDTO
+MC --> Usuario : HTTP 201 Created
+
+@enduml
