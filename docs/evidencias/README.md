@@ -40,7 +40,37 @@ Além dos testes realizados no Postman, o projeto possui testes automatizados de
 
 Os testes estão disponíveis no diretório [`src/test`](../../src/test), contemplando testes unitários e de integração.
 
-A execução dos testes automatizados utiliza um ambiente de banco de dados separado do ambiente de desenvolvimento, evitando alterações nos dados utilizados durante a operação normal da aplicação.
+### 3.1. Execução oficial
+
+A validação final dos testes automatizados foi realizada em 03/12/2026, utilizando o Maven Wrapper.
+
+O comando utilizado foi:
+
+```powershell
+# limpa os artefatos anteriores e executa todos os testes
+.\mvnw.cmd clean test
+```
+
+### 3.2. Resultados obtidos
+
+| Indicador | Resultado |
+| --- | --- |
+| Testes executados | 240 |
+| Testes aprovados | 240 |
+| Falhas | 0 |
+| Erros | 0 |
+| Testes ignorados | 0 |
+| Taxa de aprovação | 100% |
+| Tempo total de execução | 56,415 segundos |
+| Resultado do build | BUILD SUCCESS |
+
+A taxa de aprovação representa o percentual de testes executados com sucesso, não correspondendo necessariamente ao percentual de cobertura do código-fonte.
+
+### 3.3. Evidência da execução
+
+![Execução oficial dos 240 testes automatizados](maven/execucao-oficial-240-testes.png)
+
+- [Visualizar evidência em tamanho original](maven/execucao-oficial-240-testes.png)
 
 As instruções de configuração e execução estão disponíveis no [README principal](../../README.md).
 
@@ -49,6 +79,8 @@ As instruções de configuração e execução estão disponíveis no [README pr
 ```text
 evidencias/
 ├── README.md
+├── maven/
+│   └── execucao-oficial-240-testes.png
 └── postman/
     └── execucao-oficial-43-testes.png
 ```

@@ -36,6 +36,8 @@ docs/
 │   └── RaizesNordeste.postman_collection.json
 └── evidencias/
     ├── README.md
+    ├── maven/
+    │   └── execucao-oficial-240-testes.png
     └── postman/
         └── execucao-oficial-43-testes.png
 ```

@@ -607,6 +607,10 @@ Os relatórios de execução são gerados no diretório `target/surefire-reports
 
 Os resultados correspondem à execução de validação registrada durante o desenvolvimento do projeto.
 
+A execução final dos testes automatizados foi realizada em 03/12/2026, utilizando o comando `.\mvnw.cmd clean test`, com compilação limpa e aprovação dos 240 testes.
+
+- [Evidência da execução oficial dos testes automatizados](docs/evidencias/maven/execucao-oficial-240-testes.png)
+
 ## 14. Testes com Postman
 
 A coleção Postman disponibilizada no repositório permite reproduzir cenários positivos e negativos da API REST.
