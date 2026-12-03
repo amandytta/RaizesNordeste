@@ -1,0 +1,291 @@
+@startuml
+
+' configura a apresentacao visual do diagrama
+' organiza as classes horizontalmente
+left to right direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EFF6FF
+skinparam classBorderColor #64748B
+skinparam packageBackgroundColor #F8FAFC
+skinparam packageBorderColor #94A3B8
+skinparam nodesep 20
+skinparam ranksep 30
+skinparam classAttributeIconSize 0
+
+hide empty members
+hide circle
+
+title Raízes do Nordeste\nDiagrama UML de Classes - Domínio
+
+' representa os usuarios, perfis e unidades da rede
+package "Usuários e unidades" {
+
+    class Usuario {
+        - id : Long
+        - nome : String
+        - email : String
+        - senhaHash : String
+        - ativo : Boolean
+        - dataCriacao : LocalDateTime
+        - dataAtualizacao : LocalDateTime
+        - perfis : Set<Perfil>
+    }
+
+    class Perfil {
+        - id : Long
+        - nome : String
+        - descricao : String
+    }
+
+    class Unidade {
+        - id : Long
+        - nome : String
+        - cnpj : String
+        - telefone : String
+        - email : String
+        - cep : String
+        - logradouro : String
+        - numero : String
+        - complemento : String
+        - bairro : String
+        - cidade : String
+        - estado : String
+        - ativa : Boolean
+        - dataCriacao : LocalDateTime
+        - dataAtualizacao : LocalDateTime
+    }
+
+    class UsuarioUnidade {
+        - id : UsuarioUnidadeId
+        - usuario : Usuario
+        - unidade : Unidade
+        - ativo : Boolean
+        - dataVinculo : LocalDateTime
+    }
+
+    class UsuarioUnidadeId <<Embeddable>> {
+        - usuarioId : Long
+        - unidadeId : Long
+        + equals(objeto : Object) : boolean
+        + hashCode() : int
+    }
+}
+
+' representa o catalogo e o controle de estoque
+package "Catálogo e estoque" {
+
+    class Categoria {
+        - id : Long
+        - nome : String
+        - descricao : String
+        - ativa : Boolean
+        - dataCriacao : LocalDateTime
+        - dataAtualizacao : LocalDateTime
+    }
+
+    class Produto {
+        - id : Long
+        - categoria : Categoria
+        - nome : String
+        - descricao : String
+        - imagemUrl : String
+        - ativo : Boolean
+        - dataCriacao : LocalDateTime
+        - dataAtualizacao : LocalDateTime
+    }
+
+    class ProdutoUnidade {
+        - id : Long
+        - produto : Produto
+        - unidade : Unidade
+        - preco : BigDecimal
+        - estoque : Integer
+        - disponivel : Boolean
+        - dataCriacao : LocalDateTime
+        - dataAtualizacao : LocalDateTime
+    }
+
+    class MovimentacaoEstoque {
+        - id : Long
+        - produtoUnidade : ProdutoUnidade
+        - pedidoId : Long
+        - usuario : Usuario
+        - tipo : TipoMovimentacaoEstoque
+        - quantidade : Integer
+        - estoqueAnterior : Integer
+        - estoquePosterior : Integer
+        - motivo : String
+        - dataMovimentacao : LocalDateTime
+    }
+
+    enum TipoMovimentacaoEstoque {
+        ENTRADA
+        SAIDA
+        AJUSTE
+    }
+}
+
+' representa os pedidos, seus itens e pagamentos
+package "Pedidos e pagamentos" {
+
+    class Pedido {
+        - id : Long
+        - unidade : Unidade
+        - usuario : Usuario
+        - canalPedido : CanalPedido
+        - status : StatusPedido
+        - valorTotal : BigDecimal
+        - itens : List<ItemPedido>
+        - dataCriacao : LocalDateTime
+        - dataAtualizacao : LocalDateTime
+        + adicionarItem(item : ItemPedido) : void
+    }
+
+    class ItemPedido {
+        - id : Long
+        - pedido : Pedido
+        - produtoUnidade : ProdutoUnidade
+        - nomeProduto : String
+        - quantidade : Integer
+        - precoUnitario : BigDecimal
+        - subtotal : BigDecimal
+    }
+
+    class Pagamento {
+        - id : Long
+        - pedido : Pedido
+        - metodo : MetodoPagamento
+        - status : StatusPagamento
+        - valor : BigDecimal
+        - codigoTransacao : String
+        - mensagemRetorno : String
+        - dataCriacao : LocalDateTime
+        - dataProcessamento : LocalDateTime
+    }
+
+    enum CanalPedido {
+        APP
+        TOTEM
+        BALCAO
+        PICKUP
+        WEB
+    }
+
+    enum StatusPedido {
+        AGUARDANDO_PAGAMENTO
+        RECEBIDO
+        EM_PREPARO
+        PRONTO
+        CONCLUIDO
+        CANCELADO
+    }
+
+    enum MetodoPagamento {
+        PIX
+        CREDITO
+        DEBITO
+    }
+
+    enum StatusPagamento {
+        PENDENTE
+        APROVADO
+        RECUSADO
+    }
+}
+
+' representa os consentimentos, a fidelidade e a auditoria
+package "Privacidade, fidelidade e auditoria" {
+
+    class Consentimento {
+        - id : Long
+        - usuario : Usuario
+        - finalidade : FinalidadeConsentimento
+        - versaoTermo : String
+        - concedido : Boolean
+        - dataRegistro : LocalDateTime
+        - origem : CanalPedido
+    }
+
+    class Fidelidade {
+        - id : Long
+        - usuario : Usuario
+        - saldoPontos : Long
+        - dataCriacao : LocalDateTime
+        - dataAtualizacao : LocalDateTime
+    }
+
+    class MovimentacaoFidelidade {
+        - id : Long
+        - fidelidade : Fidelidade
+        - pedido : Pedido
+        - tipo : TipoMovimentacaoFidelidade
+        - pontos : Long
+        - saldoAnterior : Long
+        - saldoPosterior : Long
+        - motivo : String
+        - dataMovimentacao : LocalDateTime
+    }
+
+    class Auditoria {
+        - id : Long
+        - usuario : Usuario
+        - acao : String
+        - entidade : String
+        - registroId : Long
+        - detalhes : Map<String, Object>
+        - dataEvento : LocalDateTime
+    }
+
+    enum FinalidadeConsentimento {
+        MARKETING
+        FIDELIDADE
+    }
+
+    enum TipoMovimentacaoFidelidade {
+        CREDITO
+        RESGATE
+    }
+}
+
+' associa os usuarios aos perfis e vinculos com unidades
+Usuario "0..*" -- "0..*" Perfil
+Usuario "1" -- "0..*" UsuarioUnidade
+Unidade "1" -- "0..*" UsuarioUnidade
+
+' representa a chave composta incorporada ao vinculo
+UsuarioUnidade "1" *-- "1" UsuarioUnidadeId
+
+' associa as entidades do catalogo e estoque
+Categoria "1" -- "0..*" Produto
+Produto "1" -- "0..*" ProdutoUnidade
+Unidade "1" -- "0..*" ProdutoUnidade
+ProdutoUnidade "1" -- "0..*" MovimentacaoEstoque
+Usuario "0..1" -- "0..*" MovimentacaoEstoque
+
+' associa os pedidos aos usuarios, unidades, itens e pagamentos
+Usuario "0..1" -- "0..*" Pedido
+Unidade "1" -- "0..*" Pedido
+Pedido "1" *-- "0..*" ItemPedido
+ProdutoUnidade "1" -- "0..*" ItemPedido
+Pedido "1" -- "0..*" Pagamento
+
+' associa os registros de privacidade, fidelidade e auditoria
+Usuario "1" -- "0..*" Consentimento
+Usuario "1" -- "0..1" Fidelidade
+Fidelidade "1" -- "0..*" MovimentacaoFidelidade
+Pedido "0..1" -- "0..1" MovimentacaoFidelidade
+Usuario "0..1" -- "0..*" Auditoria
+
+' representa as dependencias dos tipos enumerados
+MovimentacaoEstoque ..> TipoMovimentacaoEstoque
+Pedido ..> CanalPedido
+Pedido ..> StatusPedido
+Pagamento ..> MetodoPagamento
+Pagamento ..> StatusPagamento
+Consentimento ..> FinalidadeConsentimento
+Consentimento ..> CanalPedido
+MovimentacaoFidelidade ..> TipoMovimentacaoFidelidade
+
+@enduml

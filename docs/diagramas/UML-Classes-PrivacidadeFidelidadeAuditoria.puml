@@ -1,0 +1,119 @@
+@startuml
+
+' configura a apresentação visual
+top to bottom direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EFF6FF
+skinparam classBorderColor #64748B
+skinparam nodesep 35
+skinparam ranksep 45
+hide circle
+hide empty methods
+
+title Raízes do Nordeste\nDiagrama de Classes - Privacidade, Fidelidade e Auditoria
+
+' registra as decisões de consentimento do usuário
+class Consentimento {
+    -id : Long
+    -usuario : Usuario
+    -finalidade : FinalidadeConsentimento
+    -versaoTermo : String
+    -concedido : Boolean
+    -dataRegistro : LocalDateTime
+    -origem : CanalPedido
+}
+
+' representa a conta de fidelidade do cliente
+class Fidelidade {
+    -id : Long
+    -usuario : Usuario
+    -saldoPontos : Long
+    -dataCriacao : LocalDateTime
+    -dataAtualizacao : LocalDateTime
+}
+
+' registra créditos e resgates de pontos
+class MovimentacaoFidelidade {
+    -id : Long
+    -fidelidade : Fidelidade
+    -pedido : Pedido
+    -tipo : TipoMovimentacaoFidelidade
+    -pontos : Long
+    -saldoAnterior : Long
+    -saldoPosterior : Long
+    -motivo : String
+    -dataMovimentacao : LocalDateTime
+}
+
+' registra eventos relevantes para rastreabilidade
+class Auditoria {
+    -id : Long
+    -usuario : Usuario
+    -acao : String
+    -entidade : String
+    -registroId : Long
+    -detalhes : Map<String, Object>
+    -dataEvento : LocalDateTime
+}
+
+' define as finalidades de consentimento
+enum FinalidadeConsentimento {
+    MARKETING
+    FIDELIDADE
+}
+
+' define os tipos de movimentação de pontos
+enum TipoMovimentacaoFidelidade {
+    CREDITO
+    RESGATE
+}
+
+' referencia elementos pertencentes a outros módulos
+class Usuario <<referência>>
+class Pedido <<referência>>
+
+enum CanalPedido <<referência>> {
+    APP
+    TOTEM
+    BALCAO
+    PICKUP
+    WEB
+}
+
+' define os relacionamentos entre as classes
+Usuario "1" -- "0..*" Consentimento
+Usuario "1" -- "0..1" Fidelidade
+Usuario "0..1" -- "0..*" Auditoria
+Fidelidade "1" -- "0..*" MovimentacaoFidelidade
+Pedido "0..1" -- "0..1" MovimentacaoFidelidade
+
+' associa as classes às respectivas enumerações
+Consentimento ..> FinalidadeConsentimento
+Consentimento ..> CanalPedido
+MovimentacaoFidelidade ..> TipoMovimentacaoFidelidade
+
+' documenta as regras de privacidade
+note left of Consentimento
+    Histórico preservado.
+    Consentimento vinculado à versão do termo.
+    Possibilidade de revogação.
+end note
+
+' documenta as regras do programa de fidelidade
+note right of Fidelidade
+    Exclusivo para clientes elegíveis.
+    Exige consentimento válido.
+    Um ponto por real inteiro pago.
+    100 pontos = benefício simulado de R$ 5.
+end note
+
+' documenta a rastreabilidade das operações
+note right of Auditoria
+    Registro de operações relevantes.
+    Consulta restrita ao administrador.
+    Sem edição ou exclusão pela API.
+end note
+
+@enduml

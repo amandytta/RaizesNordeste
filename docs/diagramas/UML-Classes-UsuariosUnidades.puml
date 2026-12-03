@@ -1,0 +1,95 @@
+@startuml
+
+' configura a apresentação visual
+top to bottom direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EFF6FF
+skinparam classBorderColor #64748B
+skinparam nodesep 35
+skinparam ranksep 45
+hide circle
+hide empty methods
+
+title Raízes do Nordeste\nDiagrama de Classes - Usuários e Unidades
+
+' representa os usuários cadastrados no sistema
+class Usuario {
+    -id : Long
+    -nome : String
+    -email : String
+    -senhaHash : String
+    -ativo : Boolean
+    -dataCriacao : LocalDateTime
+    -dataAtualizacao : LocalDateTime
+    -perfis : Set<Perfil>
+}
+
+' representa os perfis de acesso
+class Perfil {
+    -id : Long
+    -nome : String
+    -descricao : String
+}
+
+' representa as unidades da rede
+class Unidade {
+    -id : Long
+    -nome : String
+    -cnpj : String
+    -telefone : String
+    -email : String
+    -cep : String
+    -logradouro : String
+    -numero : String
+    -complemento : String
+    -bairro : String
+    -cidade : String
+    -estado : String
+    -ativa : Boolean
+    -dataCriacao : LocalDateTime
+    -dataAtualizacao : LocalDateTime
+}
+
+' representa o vínculo entre funcionário e unidade
+class UsuarioUnidade {
+    -id : UsuarioUnidadeId
+    -usuario : Usuario
+    -unidade : Unidade
+    -ativo : Boolean
+    -dataVinculo : LocalDateTime
+}
+
+' representa a chave composta do vínculo
+class UsuarioUnidadeId <<Embeddable>> {
+    -usuarioId : Long
+    -unidadeId : Long
+    +equals(objeto : Object) : boolean
+    +hashCode() : int
+}
+
+' define os relacionamentos e suas multiplicidades
+Usuario "0..*" -- "0..*" Perfil
+Usuario "1" -- "0..*" UsuarioUnidade
+Unidade "1" -- "0..*" UsuarioUnidade
+UsuarioUnidade "1" *-- "1" UsuarioUnidadeId
+
+' documenta as regras de negócio da aplicação
+note right of UsuarioUnidade
+    Atendente: no máximo um vínculo ativo.
+    Gerente: múltiplos vínculos ativos.
+    Administrador: dispensa vínculo.
+end note
+
+note right of Perfil
+    Perfis disponíveis:
+    ADMIN
+    GERENTE
+    ATENDENTE
+    CLIENTE
+
+    A aplicação exige um perfil por usuário.
+end note
+
+@enduml

@@ -1,0 +1,103 @@
+@startuml
+
+' configura a apresentação visual
+top to bottom direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EFF6FF
+skinparam classBorderColor #64748B
+skinparam nodesep 35
+skinparam ranksep 45
+hide circle
+hide empty methods
+
+title Raízes do Nordeste\nDiagrama de Classes - Catálogo e Estoque
+
+' representa a classificação dos produtos
+class Categoria {
+    -id : Long
+    -nome : String
+    -descricao : String
+    -ativa : Boolean
+    -dataCriacao : LocalDateTime
+    -dataAtualizacao : LocalDateTime
+}
+
+' representa os produtos do catálogo
+class Produto {
+    -id : Long
+    -categoria : Categoria
+    -nome : String
+    -descricao : String
+    -imagemUrl : String
+    -ativo : Boolean
+    -dataCriacao : LocalDateTime
+    -dataAtualizacao : LocalDateTime
+}
+
+' controla preço, estoque e disponibilidade por unidade
+class ProdutoUnidade {
+    -id : Long
+    -produto : Produto
+    -unidade : Unidade
+    -preco : BigDecimal
+    -estoque : Integer
+    -disponivel : Boolean
+    -dataCriacao : LocalDateTime
+    -dataAtualizacao : LocalDateTime
+}
+
+' registra o histórico das movimentações de estoque
+class MovimentacaoEstoque {
+    -id : Long
+    -produtoUnidade : ProdutoUnidade
+    -pedidoId : Long
+    -usuario : Usuario
+    -tipo : TipoMovimentacaoEstoque
+    -quantidade : Integer
+    -estoqueAnterior : Integer
+    -estoquePosterior : Integer
+    -motivo : String
+    -dataMovimentacao : LocalDateTime
+}
+
+' define os tipos de movimentação
+enum TipoMovimentacaoEstoque {
+    ENTRADA
+    SAIDA
+    AJUSTE
+}
+
+' referencia classes pertencentes a outros módulos
+class Unidade <<referência>>
+class Usuario <<referência>>
+class Pedido <<referência>>
+
+' define os relacionamentos do catálogo e estoque
+Categoria "1" -- "0..*" Produto
+Produto "1" -- "0..*" ProdutoUnidade
+Unidade "1" -- "0..*" ProdutoUnidade
+ProdutoUnidade "1" -- "0..*" MovimentacaoEstoque
+Usuario "0..1" -- "0..*" MovimentacaoEstoque
+
+' representa a referência ao pedido pelo identificador
+MovimentacaoEstoque ..> Pedido : pedidoId
+
+' associa a movimentação ao seu tipo
+MovimentacaoEstoque ..> TipoMovimentacaoEstoque
+
+' documenta as principais regras de negócio
+note right of ProdutoUnidade
+    Produto único por unidade.
+    Preço maior que zero.
+    Estoque não negativo.
+end note
+
+note bottom of TipoMovimentacaoEstoque
+    AJUSTE está previsto no enum,
+    mas não é permitido na operação
+    de movimentação manual do MVP.
+end note
+
+@enduml

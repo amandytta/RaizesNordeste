@@ -1,0 +1,124 @@
+@startuml
+
+' configura a apresentação visual
+top to bottom direction
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam classBackgroundColor #EFF6FF
+skinparam classBorderColor #64748B
+skinparam nodesep 35
+skinparam ranksep 45
+hide circle
+hide empty methods
+
+title Raízes do Nordeste\nDiagrama de Classes - Pedidos e Pagamentos
+
+' representa o pedido realizado em uma unidade
+class Pedido {
+    -id : Long
+    -unidade : Unidade
+    -usuario : Usuario
+    -canalPedido : CanalPedido
+    -status : StatusPedido
+    -valorTotal : BigDecimal
+    -itens : List<ItemPedido>
+    -dataCriacao : LocalDateTime
+    -dataAtualizacao : LocalDateTime
+    +adicionarItem(item : ItemPedido) : void
+}
+
+' representa os produtos e valores registrados no pedido
+class ItemPedido {
+    -id : Long
+    -pedido : Pedido
+    -produtoUnidade : ProdutoUnidade
+    -nomeProduto : String
+    -quantidade : Integer
+    -precoUnitario : BigDecimal
+    -subtotal : BigDecimal
+}
+
+' representa cada tentativa de pagamento
+class Pagamento {
+    -id : Long
+    -pedido : Pedido
+    -metodo : MetodoPagamento
+    -status : StatusPagamento
+    -valor : BigDecimal
+    -codigoTransacao : String
+    -mensagemRetorno : String
+    -dataCriacao : LocalDateTime
+    -dataProcessamento : LocalDateTime
+}
+
+' define os canais de atendimento
+enum CanalPedido {
+    APP
+    TOTEM
+    BALCAO
+    PICKUP
+    WEB
+}
+
+' define os estados possíveis do pedido
+enum StatusPedido {
+    AGUARDANDO_PAGAMENTO
+    RECEBIDO
+    EM_PREPARO
+    PRONTO
+    CONCLUIDO
+    CANCELADO
+}
+
+' define os métodos de pagamento
+enum MetodoPagamento {
+    PIX
+    CREDITO
+    DEBITO
+}
+
+' define os resultados do processamento
+enum StatusPagamento {
+    PENDENTE
+    APROVADO
+    RECUSADO
+}
+
+' referencia classes de outros módulos
+class Usuario <<referência>>
+class Unidade <<referência>>
+class ProdutoUnidade <<referência>>
+
+' define os relacionamentos entre as classes
+Usuario "0..1" -- "0..*" Pedido
+Unidade "1" -- "0..*" Pedido
+Pedido "1" *-- "0..*" ItemPedido
+ProdutoUnidade "1" -- "0..*" ItemPedido
+Pedido "1" -- "0..*" Pagamento
+
+' associa as classes às respectivas enumerações
+Pedido ..> CanalPedido
+Pedido ..> StatusPedido
+Pagamento ..> MetodoPagamento
+Pagamento ..> StatusPagamento
+
+' documenta as regras de negócio
+note left of Pedido
+    O cadastro exige pelo menos um item.
+    O valor total é calculado pela API.
+    Cancelamento apenas antes do pagamento.
+end note
+
+note bottom of ItemPedido
+    Preserva o nome e o preço
+    do produto no momento da compra.
+end note
+
+note right of Pagamento
+    Processamento simulado.
+    Apenas um pagamento aprovado por pedido.
+    Aprovação realiza a baixa de estoque.
+end note
+
+@enduml
