@@ -1,8 +1,8 @@
-# Evidências de testes — Raízes do Nordeste
+# Evidências do projeto — Raízes do Nordeste
 
-Esta pasta reúne as evidências de execução dos testes realizados durante o desenvolvimento da API REST Raízes do Nordeste.
+Esta pasta reúne as evidências de desenvolvimento, execução, testes e documentação da API REST Raízes do Nordeste.
 
-O objetivo é demonstrar o funcionamento das funcionalidades implementadas, a aplicação das regras de negócio e o tratamento adequado dos cenários de sucesso e de erro.
+O objetivo é demonstrar o funcionamento das funcionalidades implementadas, a aplicação das regras de negócio, a persistência dos dados, a documentação da API, a evolução do projeto e o tratamento adequado dos cenários de sucesso e de erro.
 
 ## 1. Evidências do Postman
 
@@ -76,16 +76,74 @@ As instruções de configuração e execução estão disponíveis no [README pr
 
 ## 4. Organização das evidências
 
+As evidências estão organizadas por ferramenta e finalidade.
+
+| Diretório | Descrição | Quantidade de imagens |
+| --- | --- | ---: |
+| [Maven](maven/) | Execução oficial dos testes automatizados. | 1 |
+| [Postman](postman/) | Execução oficial da coleção de testes da API. | 1 |
+| [Swagger](swagger/) | Documentação dos endpoints, autenticação JWT, contratos, requisições e respostas da API. | 13 |
+| [MySQL](mysql/) | Estrutura do banco, migrations, chaves, integridade e persistência dos dados. | 8 |
+| [GitHub](github/) | Organização do repositório, documentação, diagramas e histórico de commits. | 15 |
+| **Total** | | **38** |
+
+### 4.1. Estrutura dos diretórios
+
 ```text
 evidencias/
 ├── README.md
+├── github/
 ├── maven/
-│   └── execucao-oficial-240-testes.png
-└── postman/
-    └── execucao-oficial-43-testes.png
+├── mysql/
+├── postman/
+└── swagger/
 ```
 
-As evidências registram os resultados obtidos durante o desenvolvimento e a validação do projeto.
+### 4.2. Evidências do Swagger
+
+As evidências demonstram a documentação da API REST por meio do OpenAPI/Swagger, incluindo:
+
+- Visão geral da API e seus módulos.
+- Autenticação baseada em JWT.
+- Exemplos de requisições e respostas.
+- Execução de requisição autenticada.
+- Contratos de entrada e saída.
+- Estrutura padronizada das respostas de erro.
+
+[Consultar evidências do Swagger](swagger/)
+
+### 4.3. Evidências do MySQL
+
+As evidências demonstram a persistência e a organização dos dados, incluindo:
+
+- Estrutura das tabelas.
+- Histórico das migrations Flyway.
+- Chaves primárias e estrangeiras.
+- Integridade referencial.
+- Quantidade de registros.
+- Cardápio e estoque por unidade.
+- Relacionamentos entre pedidos, itens e pagamentos.
+
+[Consultar evidências do MySQL](mysql/)
+
+### 4.4. Evidências do GitHub
+
+As evidências demonstram a organização e a evolução do projeto, incluindo:
+
+- Visão geral do repositório.
+- Documentação de configuração e execução.
+- Histórico de commits.
+- Estrutura do código-fonte.
+- Organização da documentação técnica.
+- Diagramas de modelagem.
+
+[Consultar evidências do GitHub](github/)
+
+### 4.5. Considerações sobre as evidências
+
+O diretório contém 38 imagens de evidências, além deste arquivo README, totalizando 39 arquivos.
+
+As evidências registram os resultados obtidos durante o desenvolvimento e a validação acadêmica do projeto.
 
 Os resultados de novas execuções podem variar conforme a configuração do ambiente, os dados existentes e a versão do código utilizada.
 

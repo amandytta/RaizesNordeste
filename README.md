@@ -692,6 +692,12 @@ Esses mecanismos foram validados por testes funcionais e de concorrência, dentr
 | Diagramas produzidos | 11 |
 | Testes automatizados aprovados | 240 |
 | Validações Postman aprovadas | 43 |
+| Evidências do Maven | 1 |
+| Evidências do Postman | 1 |
+| Evidências do Swagger | 13 |
+| Evidências do MySQL | 8 |
+| Evidências do GitHub | 15 |
+| Total de imagens de evidências | 38 |
 
 Os indicadores representam os resultados registrados durante o desenvolvimento e a validação do MVP.
 

@@ -17,6 +17,7 @@ Não há aplicação de descontos promocionais reais nesta versão.
 - Campanhas sazonais, como promoções durante o período junino.
 - Descontos percentuais sobre produtos selecionados.
 - Descontos de valor fixo.
+- Descontos progressivos conforme o valor da compra, a quantidade de produtos elegíveis ou a frequência de consumo.
 - Combos promocionais.
 - Campanhas exclusivas por unidade ou canal de atendimento.
 - Campanhas destinadas aos participantes do programa de fidelidade.
@@ -38,6 +39,25 @@ Não há aplicação de descontos promocionais reais nesta versão.
 | RN-PROM-10 | A criação, alteração, desativação e aplicação de promoções deverão gerar registros de auditoria. |
 | RN-PROM-11 | Somente usuários autorizados poderão administrar campanhas promocionais. |
 | RN-PROM-12 | Os valores e descontos aplicados deverão ser preservados no histórico do pedido. |
+| RN-PROM-13 | Os descontos progressivos deverão possuir faixas de elegibilidade e percentuais previamente definidos. |
+| RN-PROM-14 | A aplicação de descontos progressivos deverá considerar a maior faixa elegível, sem acumular os percentuais das faixas anteriores. |
+
+### 4.1. Exemplo conceitual de desconto progressivo
+
+Uma campanha poderá estabelecer faixas de desconto conforme o valor dos produtos elegíveis no pedido.
+
+| Valor elegível | Desconto |
+|---|---:|
+| Inferior a R$ 50,00 | 0% |
+| De R$ 50,00 até R$ 99,99 | 5% |
+| De R$ 100,00 até R$ 149,99 | 10% |
+| A partir de R$ 150,00 | 15% |
+
+Por exemplo, um pedido com R$ 120,00 em produtos elegíveis receberia um desconto de 10%, resultando no valor final de R$ 108,00, desde que atendesse às demais condições da campanha.
+
+Os valores e percentuais apresentados são meramente ilustrativos e não representam políticas comerciais reais da rede.
+
+Essa funcionalidade constitui uma proposta de evolução e não está implementada no MVP.
 
 ## 5. Fluxo de aplicação proposto
 
@@ -63,6 +83,7 @@ Para uma implementação posterior, propõe-se a criação das seguintes entidad
 | PromocaoProduto | Identificar os produtos elegíveis. |
 | PromocaoCanal | Definir os canais de atendimento participantes. |
 | PedidoPromocao | Registrar a promoção e o desconto aplicado ao pedido. |
+| PromocaoFaixa | Armazenar os limites de elegibilidade e os percentuais aplicáveis aos descontos progressivos. |
 
 Essas entidades representam uma proposta de evolução e não fazem parte do modelo físico implementado nesta versão.
 
@@ -101,6 +122,9 @@ Dados pessoais desnecessários, credenciais e informações sensíveis não deve
 | Campanha personalizada sem consentimento válido | Aplicação personalizada impedida. |
 | Tentativa de administração sem autorização | Acesso negado. |
 | Aplicação bem-sucedida de promoção | Registro de auditoria gerado. |
+| Pedido abaixo da primeira faixa de desconto progressivo | Nenhum desconto progressivo aplicado. |
+| Pedido elegível para desconto progressivo | Percentual correspondente à maior faixa elegível aplicado corretamente. |
+| Tentativa de acumular percentuais de faixas progressivas | Acumulação impedida. |
 
 ## 10. Justificativa técnica
 

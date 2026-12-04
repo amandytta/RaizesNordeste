@@ -36,10 +36,11 @@ docs/
 │   └── RaizesNordeste.postman_collection.json
 └── evidencias/
     ├── README.md
+    ├── github/
     ├── maven/
-    │   └── execucao-oficial-240-testes.png
-    └── postman/
-        └── execucao-oficial-43-testes.png
+    ├── mysql/
+    ├── postman/
+    └── swagger/
 ```
 
 Os caracteres `*` representam os diferentes arquivos e formatos disponibilizados para cada conjunto de diagramas.
@@ -99,4 +100,4 @@ Representam a interação entre os componentes da aplicação durante a execuç�
 
 Os diagramas UML também possuem arquivos-fonte no formato PlantUML (`.puml`), permitindo sua edição e atualização.
 
-Para diagramas maiores, recomenda-se a utilização
+Para diagramas maiores, recomenda-se a utilização dos arquivos no formato SVG, que permitem ampliar a visualização sem perda de qualidade.
